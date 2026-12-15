@@ -15,6 +15,8 @@ ksp = "2.3.4"
 navigationCompose = "2.9.7"
 datastore = "1.1.7"
 coil = "2.7.0"
+mockk = "1.14.6"
+coroutines = "1.10.2"
 
 
 [libraries]
@@ -56,6 +58,9 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 # Coil
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+# Testing
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

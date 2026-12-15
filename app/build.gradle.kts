@@ -2,9 +2,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("jacoco")
 }
 
 android {
+
     namespace = "com.example.gestionsolicitudes"
     compileSdk {
         version = release(37)
@@ -21,6 +23,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             optimization {
                 enable = false
@@ -73,4 +78,10 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // Coil
     implementation(libs.coil.compose)
+    // Testing
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+jacoco {
+    toolVersion = "0.8.14"
 }
