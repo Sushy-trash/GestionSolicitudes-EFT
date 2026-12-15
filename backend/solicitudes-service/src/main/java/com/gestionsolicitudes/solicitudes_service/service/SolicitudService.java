@@ -13,6 +13,11 @@ import com.gestionsolicitudes.solicitudes_service.model.Solicitud;
 import com.gestionsolicitudes.solicitudes_service.model.EstadoSolicitud;
 import com.gestionsolicitudes.solicitudes_service.model.Prioridad;
 import com.gestionsolicitudes.solicitudes_service.repository.SolicitudRepository;
+import com.gestionsolicitudes.solicitudes_service.client.ClienteAuth;
+import com.gestionsolicitudes.solicitudes_service.dto.AsignarTecnicoRequest;
+import com.gestionsolicitudes.solicitudes_service.dto.ActualizarEstadoRequest;
+import com.gestionsolicitudes.solicitudes_service.dto.ActualizarPrioridadRequest;
+import com.gestionsolicitudes.solicitudes_service.dto.RegistrarAvanceRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +29,213 @@ public class SolicitudService {
     private final SolicitudRepository solicitudRepository;
     private final HistorialService historialService;
     private final ClienteCatalogo clienteCatalogo;
+    private final ClienteAuth clienteAuth;
+
+    private final EstadoSolicitudService estadoSolicitudService;
+
+    private void validarNoFinalizada(
+            Solicitud solicitud
+    ) {
+
+        if (solicitud.getEstado() == EstadoSolicitud.CERRADA
+                || solicitud.getEstado() == EstadoSolicitud.CANCELADA) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "La solicitud ya esta finalizada"
+            );
+        }
+    }
+    private String obtenerRol(Jwt jwt) {
+
+        List<String> roles =
+                jwt.getClaimAsStringList("roles");
+
+        if (roles == null || roles.size() != 1) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Rol de usuario no valido"
+            );
+        }
+
+        return roles.get(0);
+    }
+
+    private void exigirRol(
+            Jwt jwt,
+            String rol
+    ) {
+
+        if (!tieneRol(jwt, rol)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Rol no autorizado"
+            );
+        }
+    }
+
+
+    public Solicitud registrarAvance(
+            String id,
+            RegistrarAvanceRequest request,
+            Jwt jwt
+    ) {
+
+        exigirRol(jwt, "TECNICO");
+
+        Solicitud solicitud = obtenerPorId(id, jwt);
+
+        if (solicitud.getEstado() != EstadoSolicitud.EN_PROCESO) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "La solicitud debe estar en proceso"
+            );
+        }
+
+        solicitud.setFechaActualizacion(System.currentTimeMillis());
+
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        historialService.registrar(
+                guardada.getId(),
+                jwt.getSubject(),
+                request.comentario().trim(),
+                guardada.getEstado(),
+                guardada.getEstado()
+        );
+
+        return guardada;
+    }
+
+
+    public Solicitud actualizarEstado(
+            String id,
+            ActualizarEstadoRequest request,
+            Jwt jwt
+    ) {
+
+        Solicitud solicitud = obtenerPorId(id, jwt);
+
+        String rol = obtenerRol(jwt);
+
+        EstadoSolicitud estadoAnterior = solicitud.getEstado();
+
+        estadoSolicitudService.validarTransicion(
+                estadoAnterior,
+                request.estado(),
+                rol
+        );
+
+        if ("COORDINADOR".equals(rol)) {
+
+            solicitud.setCoordinadorId(jwt.getSubject());
+        }
+
+        solicitud.setEstado(request.estado());
+        solicitud.setFechaActualizacion(System.currentTimeMillis());
+
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        String comentario = request.comentario();
+
+        if (comentario == null || comentario.isBlank()) {
+
+            comentario = "Estado modificado de "
+                    + estadoAnterior
+                    + " a "
+                    + request.estado();
+        }
+
+        historialService.registrar(
+                guardada.getId(),
+                jwt.getSubject(),
+                comentario,
+                estadoAnterior,
+                request.estado()
+        );
+
+        return guardada;
+    }
+    public Solicitud actualizarPrioridad(
+            String id,
+            ActualizarPrioridadRequest request,
+            Jwt jwt
+    ) {
+
+        exigirRol(jwt, "COORDINADOR");
+
+        Solicitud solicitud = obtenerPorId(id, jwt);
+
+        validarNoFinalizada(solicitud);
+
+        Prioridad prioridadAnterior = solicitud.getPrioridad();
+
+        solicitud.setPrioridad(request.prioridad());
+        solicitud.setCoordinadorId(jwt.getSubject());
+        solicitud.setFechaActualizacion(System.currentTimeMillis());
+
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        historialService.registrar(
+                guardada.getId(),
+                jwt.getSubject(),
+                "Prioridad modificada de "
+                        + prioridadAnterior
+                        + " a "
+                        + request.prioridad(),
+                guardada.getEstado(),
+                guardada.getEstado()
+        );
+
+        return guardada;
+    }
+
+    public Solicitud asignarTecnico(
+            String id,
+            AsignarTecnicoRequest request,
+            Jwt jwt
+    ) {
+
+        exigirRol(jwt, "COORDINADOR");
+
+        Solicitud solicitud = obtenerPorId(id, jwt);
+
+        if (solicitud.getEstado() != EstadoSolicitud.EN_REVISION
+                && solicitud.getEstado() != EstadoSolicitud.ASIGNADA) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "La solicitud debe estar en revision o asignada"
+            );
+        }
+
+        clienteAuth.validarTecnico(
+                request.tecnicoId(),
+                jwt.getTokenValue()
+        );
+
+        EstadoSolicitud estadoAnterior = solicitud.getEstado();
+
+        solicitud.setTecnicoId(request.tecnicoId());
+        solicitud.setCoordinadorId(jwt.getSubject());
+        solicitud.setEstado(EstadoSolicitud.ASIGNADA);
+        solicitud.setFechaActualizacion(System.currentTimeMillis());
+
+        Solicitud guardada = solicitudRepository.save(solicitud);
+
+        historialService.registrar(
+                guardada.getId(),
+                jwt.getSubject(),
+                "Tecnico asignado: " + request.tecnicoId(),
+                estadoAnterior,
+                EstadoSolicitud.ASIGNADA
+        );
+
+        return guardada;
+    }
 
     // CREAR SOLICITUD
 

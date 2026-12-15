@@ -12,6 +12,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -19,6 +21,30 @@ import java.util.List;
 @RequestMapping("/api/usuarios")
 @RequiredArgsConstructor
 public class UsuarioController {
+    @GetMapping("/tecnicos")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    public List<UsuarioResponse> listarTecnicos() {
+
+        return usuarioService.listarTecnicos();
+    }
+    @GetMapping("/tecnicos/{id}")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    public UsuarioResponse obtenerTecnico(
+            @PathVariable String id
+    ) {
+
+        UsuarioResponse usuario = usuarioService.obtener(id);
+
+        if (usuario.rol() != Rol.TECNICO || !usuario.activo()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Tecnico activo no encontrado"
+            );
+        }
+
+        return usuario;
+    }
 
     private final UsuarioService usuarioService;
 

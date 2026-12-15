@@ -17,6 +17,14 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class UsuarioService {
+    public List<UsuarioResponse> listarTecnicos() {
+
+        return usuarioRepository
+                .findByRolAndActivoTrue(Rol.TECNICO)
+                .stream()
+                .map(UsuarioResponse::desde)
+                .toList();
+    }
 
     private final UsuarioRepository usuarioRepository;
 
