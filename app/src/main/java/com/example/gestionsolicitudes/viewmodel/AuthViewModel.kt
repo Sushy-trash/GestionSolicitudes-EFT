@@ -28,6 +28,7 @@ class AuthViewModel(
 
                 _uiState.value = AuthUiState(
                     isAuthenticated = true,
+                    userId = response.usuario.id,
                     userName = "${response.usuario.nombre} ${response.usuario.apellido}",
                     userRole = response.usuario.rol
                 )
@@ -76,6 +77,7 @@ class AuthViewModel(
 
                 _uiState.value = AuthUiState(
                     isAuthenticated = true,
+                    userId = response.usuario.id,
                     userName = "${response.usuario.nombre} ${response.usuario.apellido}",
                     userRole = response.usuario.rol
                 )
