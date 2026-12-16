@@ -29,16 +29,45 @@ import com.example.gestionsolicitudes.ui.screen.administrador.AdminScreen
 
 import com.example.gestionsolicitudes.model.Rol
 
+import com.example.gestionsolicitudes.data.repository.SolicitudRepository
+import com.example.gestionsolicitudes.viewmodel.SolicitudViewModel
+import com.example.gestionsolicitudes.viewmodel.SolicitudViewModelFactory
+
 @Composable
 fun AppNavigation() {
 
     val navController = rememberNavController()
     val context = LocalContext.current
 
+// Administrador del token
+    val tokenManager = TokenManager(context)
+
+    val token by tokenManager.tokenFlow.collectAsState(
+        initial = null
+    )
+
+// Repositorio de autenticación
     val authRepository = AuthRepository(
         RetrofitClient.authService(),
-        TokenManager(context),
+        tokenManager,
         SessionManager(context)
+    )
+
+// Repositorio de solicitudes
+    val solicitudRepository = SolicitudRepository(
+        RetrofitClient.solicitudApiService {
+            token
+        }
+    )
+
+// Factory de solicitudes
+    val solicitudFactory = SolicitudViewModelFactory(
+        solicitudRepository
+    )
+
+// ViewModel de solicitudes
+    val solicitudViewModel: SolicitudViewModel = viewModel(
+        factory = solicitudFactory
     )
 
     val factory = AuthViewModelFactory(authRepository)
