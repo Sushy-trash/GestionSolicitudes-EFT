@@ -19,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gestionsolicitudes.model.Usuario
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.OutlinedButton
+import com.example.gestionsolicitudes.utils.WhatsAppHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +31,7 @@ fun PerfilScreen(
     onEditarPerfil: () -> Unit = {},
     onCerrarSesion: () -> Unit
 ) {
+    val context = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -71,6 +75,24 @@ fun PerfilScreen(
                             usuario.telefono.ifBlank { "No registrado" }
                         }"
                     )
+
+                    if (usuario.telefono.isNotBlank()) {
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                WhatsAppHelper.abrirWhatsApp(
+                                    context = context,
+                                    numero = usuario.telefono,
+                                    mensaje = "Hola, necesito ayuda con mi cuenta de Gestión de Solicitudes."
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Contactar por WhatsApp")
+                        }
+                    }
 
                     Text(
                         text = "Rol: ${usuario.rol.name.replace("_", " ")}"

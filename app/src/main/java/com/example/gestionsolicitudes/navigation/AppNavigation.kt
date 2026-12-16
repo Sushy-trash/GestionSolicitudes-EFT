@@ -59,6 +59,18 @@ import com.example.gestionsolicitudes.ui.screen.tecnico.RegistrarAvanceScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.CategoriasScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.ServiciosScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.EditarCatalogoScreen
+import com.example.gestionsolicitudes.data.remote.ExternalRetrofitClient
+import com.example.gestionsolicitudes.data.remote.api.ExternalApiService
+import com.example.gestionsolicitudes.data.repository.ExternalRepository
+import com.example.gestionsolicitudes.viewmodel.ExternalViewModel
+import com.example.gestionsolicitudes.viewmodel.ExternalViewModelFactory
+import com.example.gestionsolicitudes.ui.screen.common.ExternalPostsScreen
+
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+
+import com.example.gestionsolicitudes.ui.screen.auth.RecuperarPasswordScreen
+import com.example.gestionsolicitudes.ui.screen.auth.RestablecerPasswordScreen
 
 @Composable
 fun AppNavigation() {
@@ -138,6 +150,22 @@ fun AppNavigation() {
 
     val uiState by authViewModel.uiState.collectAsState()
 
+    // API externa
+    val externalApiService = ExternalRetrofitClient.retrofit
+        .create(ExternalApiService::class.java)
+
+    val externalRepository = ExternalRepository(
+        externalApiService
+    )
+
+    val externalFactory = ExternalViewModelFactory(
+        externalRepository
+    )
+
+    val externalViewModel: ExternalViewModel = viewModel(
+        factory = externalFactory
+    )
+
     // Redirigir según el rol después de iniciar sesión.
     LaunchedEffect(uiState.isAuthenticated, uiState.userRole) {
 
@@ -211,6 +239,30 @@ fun AppNavigation() {
             )
         }
 
+        composable(Routes.RECOVER_PASSWORD) {
+
+            RecuperarPasswordScreen(
+                onEnviarSolicitud = { correo ->
+                    // Pendiente de conectar con AuthService.
+                },
+                onVolverLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Routes.RESET_PASSWORD) {
+
+            RestablecerPasswordScreen(
+                onRestablecer = { token, nuevaPassword ->
+                    // Pendiente de conectar con AuthService.
+                },
+                onVolverLogin = {
+                    navController.popBackStack(Routes.LOGIN, false)
+                }
+            )
+        }
+
         // ---------------------------------
         // PANEL CLIENTE
         // ---------------------------------
@@ -230,6 +282,10 @@ fun AppNavigation() {
 
                 onPerfil = {
                     navController.navigate(Routes.PERFIL)
+                },
+
+                onPublicacionesExternas = {
+                    navController.navigate(Routes.EXTERNAL_POSTS)
                 },
 
                 onCerrarSesion = {
@@ -1093,6 +1149,33 @@ fun AppNavigation() {
                     }
                 )
             }
+        }
+
+        // ---------------------------------
+        // PUBLICACIONES DE API EXTERNA
+        // ---------------------------------
+
+        composable(Routes.EXTERNAL_POSTS) {
+
+            val externalState by externalViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                externalViewModel.cargarPosts()
+            }
+
+            ExternalPostsScreen(
+                posts = externalState.posts,
+                isLoading = externalState.isLoading,
+                errorMessage = externalState.errorMessage,
+
+                onRetry = {
+                    externalViewModel.cargarPosts()
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

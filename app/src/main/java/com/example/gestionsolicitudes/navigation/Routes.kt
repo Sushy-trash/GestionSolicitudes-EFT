@@ -57,4 +57,8 @@ object Routes {
     fun historial(solicitudId: String): String {
         return "historial/$solicitudId"
     }
+
+    const val EXTERNAL_POSTS = "external_posts"
+
+    const val RESET_PASSWORD = "reset_password"
 }

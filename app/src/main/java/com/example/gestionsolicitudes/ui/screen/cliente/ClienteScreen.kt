@@ -28,6 +28,7 @@ fun ClienteScreen(
     onMisSolicitudes: () -> Unit,
     onCrearSolicitud: () -> Unit,
     onPerfil: () -> Unit,
+    onPublicacionesExternas: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
 
@@ -114,6 +115,15 @@ fun ClienteScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Mi perfil")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = onPublicacionesExternas,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Publicaciones externas")
             }
 
             Spacer(modifier = Modifier.weight(1f))
