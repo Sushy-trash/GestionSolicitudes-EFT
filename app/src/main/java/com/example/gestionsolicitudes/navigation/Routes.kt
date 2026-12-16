@@ -33,6 +33,14 @@ object Routes {
     const val RESUMEN_GENERAL = "resumen_general"
 
     // Pantallas comunes
-    const val DETALLE_SOLICITUD = "detalle_solicitud"
-    const val HISTORIAL = "historial"
+    const val DETALLE_SOLICITUD = "detalle_solicitud/{solicitudId}"
+
+    fun detalleSolicitud(solicitudId: String): String {
+        return "detalle_solicitud/$solicitudId"
+    }
+    const val HISTORIAL = "historial/{solicitudId}"
+
+    fun historial(solicitudId: String): String {
+        return "historial/$solicitudId"
+    }
 }

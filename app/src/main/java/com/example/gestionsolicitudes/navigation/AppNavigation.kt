@@ -28,10 +28,21 @@ import com.example.gestionsolicitudes.ui.screen.tecnico.TecnicoScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.AdminScreen
 
 import com.example.gestionsolicitudes.model.Rol
+import com.example.gestionsolicitudes.model.EstadoSolicitud
 
 import com.example.gestionsolicitudes.data.repository.SolicitudRepository
 import com.example.gestionsolicitudes.viewmodel.SolicitudViewModel
 import com.example.gestionsolicitudes.viewmodel.SolicitudViewModelFactory
+
+import com.example.gestionsolicitudes.data.repository.CatalogoRepository
+import com.example.gestionsolicitudes.viewmodel.CatalogoViewModel
+import com.example.gestionsolicitudes.viewmodel.CatalogoViewModelFactory
+
+import com.example.gestionsolicitudes.ui.screen.cliente.CrearSolicitudScreen
+import com.example.gestionsolicitudes.ui.screen.cliente.MisSolicitudesScreen
+
+import com.example.gestionsolicitudes.ui.screen.common.HistorialScreen
+import com.example.gestionsolicitudes.ui.screen.common.DetalleSolicitudScreen
 
 @Composable
 fun AppNavigation() {
@@ -74,6 +85,22 @@ fun AppNavigation() {
 
     val authViewModel: AuthViewModel = viewModel(
         factory = factory
+    )
+
+// Repositorio de catálogos
+    val catalogoRepository = CatalogoRepository(
+        RetrofitClient.catalogoApiService {
+            token
+        }
+    )
+// Factory de catálogos
+    val catalogoFactory = CatalogoViewModelFactory(
+        catalogoRepository
+    )
+
+// ViewModel de catálogos
+    val catalogoViewModel: CatalogoViewModel = viewModel(
+        factory = catalogoFactory
     )
 
     val uiState by authViewModel.uiState.collectAsState()
@@ -287,6 +314,197 @@ fun AppNavigation() {
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        // ---------------------------------
+        // CREAR SOLICITUD
+        // ---------------------------------
+
+        composable(Routes.CREAR_SOLICITUD) {
+
+            val catalogoUiState by catalogoViewModel.uiState.collectAsState()
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+
+            // Cargar categorías y servicios al entrar
+            LaunchedEffect(Unit) {
+                catalogoViewModel.cargarCatalogos()
+            }
+
+            // Volver al panel cuando la solicitud se haya creado
+            LaunchedEffect(solicitudUiState.successMessage) {
+                if (solicitudUiState.successMessage != null) {
+                    solicitudViewModel.limpiarMensajes()
+                    navController.popBackStack()
+                }
+            }
+
+            CrearSolicitudScreen(
+                categorias = catalogoUiState.categorias,
+                servicios = catalogoUiState.servicios,
+
+                onGuardar = { titulo, descripcion, categoriaId, servicioId ->
+
+                    solicitudViewModel.crearSolicitud(
+                        titulo = titulo,
+                        descripcion = descripcion,
+                        categoriaId = categoriaId,
+                        servicioId = servicioId
+                    )
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // MIS SOLICITUDES
+        // ---------------------------------
+
+        composable(Routes.MIS_SOLICITUDES) {
+
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+            val catalogoUiState by catalogoViewModel.uiState.collectAsState()
+
+            // Cargar solicitudes y catálogos
+            LaunchedEffect(Unit) {
+                solicitudViewModel.cargarSolicitudes()
+                catalogoViewModel.cargarCatalogos()
+            }
+
+            MisSolicitudesScreen(
+                solicitudes = solicitudUiState.solicitudes,
+
+                nombreCategoria = { categoriaId ->
+                    catalogoUiState.categorias
+                        .firstOrNull { it.id == categoriaId }
+                        ?.nombre ?: "Categoría no disponible"
+                },
+
+                nombreServicio = { servicioId ->
+                    catalogoUiState.servicios
+                        .firstOrNull { it.id == servicioId }
+                        ?.nombre ?: "Servicio no disponible"
+                },
+
+                onSeleccionarSolicitud = { id ->
+                    navController.navigate(
+                        Routes.detalleSolicitud(id)
+                    )
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // DETALLE DE SOLICITUD
+        // ---------------------------------
+
+        composable(
+            route = Routes.DETALLE_SOLICITUD,
+            arguments = listOf(
+                navArgument("solicitudId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val solicitudId = backStackEntry.arguments
+                ?.getString("solicitudId")
+                ?: return@composable
+
+            val solicitudState by solicitudViewModel.uiState.collectAsState()
+            val catalogoState by catalogoViewModel.uiState.collectAsState()
+
+            LaunchedEffect(solicitudId) {
+                solicitudViewModel.obtenerSolicitud(solicitudId)
+                solicitudViewModel.cargarHistorial(solicitudId)
+                catalogoViewModel.cargarCatalogos()
+            }
+
+            val solicitud = solicitudState.solicitudSeleccionada
+
+            if (solicitud != null && solicitud.id == solicitudId) {
+                DetalleSolicitudScreen(
+                    solicitud = solicitud,
+
+                    nombreCategoria = catalogoState.categorias
+                        .firstOrNull { it.id == solicitud.categoriaId }
+                        ?.nombre ?: "Categoría no disponible",
+
+                    nombreServicio = catalogoState.servicios
+                        .firstOrNull { it.id == solicitud.servicioId }
+                        ?.nombre ?: "Servicio no disponible",
+
+                    historial = solicitudState.historial,
+
+                    isLoading = solicitudState.isLoading,
+                    errorMessage = solicitudState.errorMessage,
+                    successMessage = solicitudState.successMessage,
+
+                    mostrarAccionesCliente = uiState.userRole == Rol.CLIENTE.name,
+
+                    onConfirmarResolucion = {
+                        solicitudViewModel.actualizarEstado(
+                            id = solicitud.id,
+                            estado = EstadoSolicitud.CERRADA,
+                            comentario = "El cliente confirma la resolución de la solicitud."
+                        )
+                    },
+
+                    onSolicitarReapertura = {
+                        solicitudViewModel.actualizarEstado(
+                            id = solicitud.id,
+                            estado = EstadoSolicitud.EN_PROCESO,
+                            comentario = "El cliente solicita la reapertura de la solicitud."
+                        )
+                    },
+
+                    onVolver = {
+                        solicitudViewModel.limpiarSolicitudSeleccionada()
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        }
+
+        // ---------------------------------
+        // HISTORIAL DE SOLICITUD
+        // ---------------------------------
+
+        composable(
+            route = Routes.HISTORIAL,
+            arguments = listOf(
+                navArgument("solicitudId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val solicitudId = backStackEntry.arguments
+                ?.getString("solicitudId")
+                ?: return@composable
+
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+
+            // Cargar historial de la solicitud
+            LaunchedEffect(solicitudId) {
+                solicitudViewModel.cargarHistorial(solicitudId)
+            }
+
+            HistorialScreen(
+                historial = solicitudUiState.historial,
+                onVolver = {
+                    navController.popBackStack()
                 }
             )
         }
