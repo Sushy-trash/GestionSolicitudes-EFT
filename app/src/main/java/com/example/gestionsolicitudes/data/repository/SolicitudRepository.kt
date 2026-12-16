@@ -8,6 +8,7 @@ import com.example.gestionsolicitudes.data.remote.dto.ActualizarPrioridadRequest
 import com.example.gestionsolicitudes.data.remote.dto.RegistrarAvanceRequest
 import com.example.gestionsolicitudes.data.remote.dto.SolicitudResponse
 import com.example.gestionsolicitudes.model.Solicitud
+import com.example.gestionsolicitudes.model.Historial
 
 class SolicitudRepository(
     private val api: SolicitudApiService
@@ -51,6 +52,16 @@ class SolicitudRepository(
         codigo: String
     ): Solicitud {
         return api.obtenerSolicitudPorCodigo(codigo).toModel()
+    }
+
+    // -------------------------
+    // CONSULTAR HISTORIAL
+    // -------------------------
+
+    suspend fun listarHistorial(
+        solicitudId: String
+    ): List<Historial> {
+        return api.listarHistorial(solicitudId)
     }
 
 

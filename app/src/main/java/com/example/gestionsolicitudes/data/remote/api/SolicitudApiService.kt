@@ -6,6 +6,7 @@ import com.example.gestionsolicitudes.data.remote.dto.AsignarTecnicoRequest
 import com.example.gestionsolicitudes.data.remote.dto.ActualizarEstadoRequest
 import com.example.gestionsolicitudes.data.remote.dto.ActualizarPrioridadRequest
 import com.example.gestionsolicitudes.data.remote.dto.RegistrarAvanceRequest
+import com.example.gestionsolicitudes.model.Historial
 
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -64,4 +65,10 @@ interface SolicitudApiService {
         @Path("id") id: String,
         @Body request: RegistrarAvanceRequest
     ): SolicitudResponse
+
+    // CONSULTAR HISTORIAL DE UNA SOLICITUD
+    @GET("api/solicitudes/{solicitudId}/historial")
+    suspend fun listarHistorial(
+        @Path("solicitudId") solicitudId: String
+    ): List<Historial>
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gestionsolicitudes.data.repository.SolicitudRepository
 import com.example.gestionsolicitudes.model.EstadoSolicitud
+import com.example.gestionsolicitudes.model.Historial
 import com.example.gestionsolicitudes.model.Prioridad
 import com.example.gestionsolicitudes.model.Solicitud
 import com.example.gestionsolicitudes.ui.state.SolicitudUiState
@@ -21,7 +22,6 @@ class SolicitudViewModel(
 
 
     // CARGAR SOLICITUDES
-
     fun cargarSolicitudes() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -49,7 +49,6 @@ class SolicitudViewModel(
 
 
     // OBTENER SOLICITUD POR ID
-
     fun obtenerSolicitud(id: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -106,7 +105,6 @@ class SolicitudViewModel(
 
 
     // CREAR SOLICITUD
-
     fun crearSolicitud(
         titulo: String,
         descripcion: String,
@@ -160,23 +158,30 @@ class SolicitudViewModel(
 
 
     // ACTUALIZAR ESTADO
-
     fun actualizarEstado(
         id: String,
         estado: EstadoSolicitud,
         comentario: String? = null
     ) {
         ejecutarOperacion("Estado actualizado correctamente.") {
+
             val solicitud = repository.actualizarEstado(
                 id,
                 estado,
                 comentario
             )
 
+            // Actualizar la solicitud seleccionada
             actualizarSolicitudEnEstado(solicitud)
+
+            // Consultar nuevamente el historial
+            val historialActualizado = repository.listarHistorial(id)
+
+            _uiState.value = _uiState.value.copy(
+                historial = historialActualizado
+            )
         }
     }
-
 
     // REGISTRAR AVANCE
 
@@ -194,9 +199,34 @@ class SolicitudViewModel(
         }
     }
 
+    // CARGAR HISTORIAL DE UNA SOLICITUD
+    fun cargarHistorial(solicitudId: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                historial = emptyList()
+            )
+
+            try {
+                val historial = repository.listarHistorial(solicitudId)
+
+                _uiState.value = _uiState.value.copy(
+                    historial = historial,
+                    isLoading = false
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message
+                        ?: "No se pudo cargar el historial."
+                )
+            }
+        }
+    }
 
     // ACTUALIZAR SOLICITUD EN EL ESTADO
-
     private fun actualizarSolicitudEnEstado(
         solicitud: Solicitud
     ) {
@@ -211,9 +241,7 @@ class SolicitudViewModel(
         )
     }
 
-
     // EJECUTAR OPERACIONES
-
     private fun ejecutarOperacion(
         mensajeExito: String,
         operacion: suspend () -> Unit
@@ -243,9 +271,7 @@ class SolicitudViewModel(
         }
     }
 
-
     // LIMPIAR MENSAJES
-
     fun limpiarMensajes() {
         _uiState.value = _uiState.value.copy(
             errorMessage = null,
@@ -253,12 +279,11 @@ class SolicitudViewModel(
         )
     }
 
-
     // LIMPIAR SOLICITUD SELECCIONADA
-
     fun limpiarSolicitudSeleccionada() {
         _uiState.value = _uiState.value.copy(
-            solicitudSeleccionada = null
+            solicitudSeleccionada = null,
+            historial = emptyList()
         )
     }
 }
