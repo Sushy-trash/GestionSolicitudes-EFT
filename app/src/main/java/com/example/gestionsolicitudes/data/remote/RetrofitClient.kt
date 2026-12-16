@@ -9,7 +9,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import com.example.gestionsolicitudes.data.remote.api.AuthApiService
 import com.example.gestionsolicitudes.data.remote.api.CatalogoApiService
 import com.example.gestionsolicitudes.data.remote.api.SolicitudApiService
-
+import com.example.gestionsolicitudes.data.remote.api.UsuarioApiService
 object RetrofitClient {
 
     private val loggingInterceptor =
@@ -48,6 +48,16 @@ object RetrofitClient {
     fun authService(): AuthApiService {
         return createRetrofit(Constants.AUTH_BASE_URL)
             .create(AuthApiService::class.java)
+    }
+
+    // Servicio de usuarios con autenticación
+    fun usuarioApiService(
+        tokenProvider: () -> String?
+    ): UsuarioApiService {
+        return createRetrofit(
+            Constants.AUTH_BASE_URL,
+            tokenProvider
+        ).create(UsuarioApiService::class.java)
     }
 
     // Microservicio de solicitudes
