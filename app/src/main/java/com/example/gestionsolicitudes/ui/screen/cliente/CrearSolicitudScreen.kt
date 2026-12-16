@@ -113,6 +113,20 @@ fun CrearSolicitudScreen(
                     Text("Ejemplo: Luminaria defectuosa")
                 },
                 singleLine = true,
+                isError = errorMensaje != null && (
+                        titulo.isBlank() ||
+                                titulo.trim().length < 5 ||
+                                titulo.trim().length > 100
+                        ),
+                supportingText = {
+                    if (errorMensaje != null && (
+                                titulo.isBlank() ||
+                                        titulo.trim().length < 5 ||
+                                        titulo.trim().length > 100
+                                )) {
+                        Text(errorMensaje!!)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -127,11 +141,23 @@ fun CrearSolicitudScreen(
                 label = {
                     Text("Descripción")
                 },
-                placeholder = {
-                    Text("Describe detalladamente tu problema...")
-                },
+                modifier = Modifier.fillMaxWidth(),
                 minLines = 4,
-                modifier = Modifier.fillMaxWidth()
+                maxLines = 6,
+                isError = errorMensaje != null && (
+                        descripcion.isBlank() ||
+                                descripcion.trim().length < 10 ||
+                                descripcion.trim().length > 2000
+                        ),
+                supportingText = {
+                    if (errorMensaje != null && (
+                                descripcion.isBlank() ||
+                                        descripcion.trim().length < 10 ||
+                                        descripcion.trim().length > 2000
+                                )) {
+                        Text(errorMensaje!!)
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -179,6 +205,17 @@ fun CrearSolicitudScreen(
                             )
                         }
                 }
+
+                if (
+                    errorMensaje == "Debes seleccionar una categoría." &&
+                    categoriaSeleccionada == null
+                ) {
+                    Text(
+                        text = errorMensaje!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -225,6 +262,16 @@ fun CrearSolicitudScreen(
                                 }
                             )
                         }
+                }
+                if (
+                    errorMensaje == "Debes seleccionar un servicio." &&
+                    servicioSeleccionado == null
+                ) {
+                    Text(
+                        text = errorMensaje!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 

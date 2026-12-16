@@ -75,8 +75,17 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = nombre,
-            onValueChange = { nombre = it },
+            onValueChange = {
+                nombre = it
+                validationError = null
+            },
             label = { Text("Nombre") },
+            isError = validationError == "Debes ingresar tu nombre.",
+            supportingText = {
+                if (validationError == "Debes ingresar tu nombre.") {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth()
@@ -86,8 +95,17 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = apellido,
-            onValueChange = { apellido = it },
+            onValueChange = {
+                apellido = it
+                validationError = null
+            },
             label = { Text("Apellido") },
+            isError = validationError == "Debes ingresar tu apellido.",
+            supportingText = {
+                if (validationError == "Debes ingresar tu apellido.") {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth()
@@ -97,8 +115,21 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = correo,
-            onValueChange = { correo = it },
+            onValueChange = {
+                correo = it
+                validationError = null
+            },
             label = { Text("Correo electrónico") },
+            isError = validationError != null &&
+                    validationError!!.contains("correo", ignoreCase = true),
+            supportingText = {
+                if (
+                    validationError != null &&
+                    validationError!!.contains("correo", ignoreCase = true)
+                ) {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             keyboardOptions = KeyboardOptions(
@@ -111,8 +142,17 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = telefono,
-            onValueChange = { telefono = it },
+            onValueChange = {
+                telefono = it
+                validationError = null
+            },
             label = { Text("Teléfono") },
+            isError = validationError == "Debes ingresar tu teléfono.",
+            supportingText = {
+                if (validationError == "Debes ingresar tu teléfono.") {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             keyboardOptions = KeyboardOptions(
@@ -125,8 +165,23 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                validationError = null
+            },
             label = { Text("Contraseña") },
+            isError = validationError != null &&
+                    validationError!!.contains("contraseña", ignoreCase = true) &&
+                    !validationError!!.contains("coinciden", ignoreCase = true),
+            supportingText = {
+                if (
+                    validationError != null &&
+                    validationError!!.contains("contraseña", ignoreCase = true) &&
+                    !validationError!!.contains("coinciden", ignoreCase = true)
+                ) {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             visualTransformation = PasswordVisualTransformation(),
@@ -140,8 +195,21 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = confirmarPassword,
-            onValueChange = { confirmarPassword = it },
+            onValueChange = {
+                confirmarPassword = it
+                validationError = null
+            },
             label = { Text("Confirmar contraseña") },
+            isError = validationError != null &&
+                    validationError!!.contains("coinciden", ignoreCase = true),
+            supportingText = {
+                if (
+                    validationError != null &&
+                    validationError!!.contains("coinciden", ignoreCase = true)
+                ) {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             visualTransformation = PasswordVisualTransformation(),

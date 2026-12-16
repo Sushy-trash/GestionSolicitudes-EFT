@@ -78,8 +78,22 @@ fun LoginScreen(
 
         OutlinedTextField(
             value = correo,
-            onValueChange = { correo = it },
+            onValueChange = {
+                correo = it
+                validationError = null
+            },
             label = { Text("Correo electrónico") },
+            isError = validationError != null &&
+                    validationError!!.contains("correo", ignoreCase = true),
+
+            supportingText = {
+                if (
+                    validationError != null &&
+                    validationError!!.contains("correo", ignoreCase = true)
+                ) {
+                    Text(validationError!!)
+                }
+            },
             placeholder = { Text("ejemplo@correo.com") },
             singleLine = true,
             enabled = !uiState.isLoading,
@@ -93,8 +107,18 @@ fun LoginScreen(
 
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                validationError = null
+            },
             label = { Text("Contraseña") },
+            isError = validationError == "Debes ingresar tu contraseña.",
+
+            supportingText = {
+                if (validationError == "Debes ingresar tu contraseña.") {
+                    Text(validationError!!)
+                }
+            },
             singleLine = true,
             enabled = !uiState.isLoading,
             visualTransformation = PasswordVisualTransformation(),

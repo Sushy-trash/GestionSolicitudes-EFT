@@ -86,7 +86,10 @@ fun EditarPerfilScreen(
 
             OutlinedTextField(
                 value = nombre,
-                onValueChange = { nombre = it },
+                onValueChange = {
+                    nombre = it
+                    validationError = null
+                },
                 label = { Text("Nombre") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -95,7 +98,10 @@ fun EditarPerfilScreen(
 
             OutlinedTextField(
                 value = apellido,
-                onValueChange = { apellido = it },
+                onValueChange = {
+                    apellido = it
+                    validationError = null
+                },
                 label = { Text("Apellido") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -104,7 +110,10 @@ fun EditarPerfilScreen(
 
             OutlinedTextField(
                 value = telefono,
-                onValueChange = { telefono = it },
+                onValueChange = {
+                    telefono = it
+                    validationError = null
+                },
                 label = { Text("Teléfono") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
