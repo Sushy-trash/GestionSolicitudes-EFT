@@ -26,4 +26,8 @@ public class Usuario {
     private Rol rol = Rol.CLIENTE;
 
     private boolean activo = true;
+
+    // Recuperacion de password
+    private String resetTokenHash;
+    private Long resetTokenExpiracion;
 }
