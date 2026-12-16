@@ -6,6 +6,8 @@ data class UsuarioUiState(
 
     val tecnicos: List<Usuario> = emptyList(),
 
+    val usuario: Usuario? = null,
+
     val isLoading: Boolean = false,
 
     val errorMessage: String? = null,
