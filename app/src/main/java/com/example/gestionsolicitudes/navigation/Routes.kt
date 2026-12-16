@@ -1,1 +1,38 @@
 ﻿package com.example.gestionsolicitudes.navigation
+
+object Routes {
+
+    // Autenticación
+    const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val RECOVER_PASSWORD = "recover_password"
+
+    // Paneles principales
+    const val CLIENTE = "cliente"
+    const val COORDINADOR = "coordinador"
+    const val TECNICO = "tecnico"
+    const val ADMINISTRADOR = "administrador"
+
+    // Cliente
+    const val CREAR_SOLICITUD = "crear_solicitud"
+    const val MIS_SOLICITUDES = "mis_solicitudes"
+    const val PERFIL = "perfil"
+
+    // Coordinador
+    const val GESTION_SOLICITUDES = "gestion_solicitudes"
+    const val ASIGNAR_TECNICO = "asignar_tecnico"
+
+    // Técnico
+    const val SOLICITUDES_ASIGNADAS = "solicitudes_asignadas"
+    const val REGISTRAR_AVANCE = "registrar_avance"
+
+    // Administrador
+    const val GESTION_USUARIOS = "gestion_usuarios"
+    const val GESTION_CATEGORIAS = "gestion_categorias"
+    const val GESTION_SERVICIOS = "gestion_servicios"
+    const val RESUMEN_GENERAL = "resumen_general"
+
+    // Pantallas comunes
+    const val DETALLE_SOLICITUD = "detalle_solicitud"
+    const val HISTORIAL = "historial"
+}
