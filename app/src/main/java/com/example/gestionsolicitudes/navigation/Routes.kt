@@ -18,6 +18,8 @@ object Routes {
     const val MIS_SOLICITUDES = "mis_solicitudes"
     const val PERFIL = "perfil"
 
+    const val EDITAR_PERFIL = "editar_perfil"
+
     // Coordinador
     const val GESTION_SOLICITUDES = "gestion_solicitudes"
     const val ASIGNAR_TECNICO = "asignar_tecnico"
@@ -31,6 +33,18 @@ object Routes {
     const val GESTION_CATEGORIAS = "gestion_categorias"
     const val GESTION_SERVICIOS = "gestion_servicios"
     const val RESUMEN_GENERAL = "resumen_general"
+
+    // Crear y editar categorías
+    const val CREAR_CATEGORIA = "crear_categoria"
+    const val EDITAR_CATEGORIA = "editar_categoria/{categoriaId}"
+
+    // Crear y editar servicios
+    const val CREAR_SERVICIO = "crear_servicio"
+    const val EDITAR_SERVICIO = "editar_servicio/{servicioId}"
+
+    fun editarCategoria(id: String) = "editar_categoria/$id"
+
+    fun editarServicio(id: String) = "editar_servicio/$id"
 
     // Pantallas comunes
     const val DETALLE_SOLICITUD = "detalle_solicitud/{solicitudId}"
