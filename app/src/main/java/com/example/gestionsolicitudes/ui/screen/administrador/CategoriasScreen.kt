@@ -19,6 +19,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,10 +36,17 @@ fun CategoriasScreen(
     categorias: List<Categoria>,
     onCrearCategoria: () -> Unit,
     onSeleccionarCategoria: (String) -> Unit,
+    onActivarCategoria: (String) -> Unit,
+    onDesactivarCategoria: (String) -> Unit,
+    onVerServicios: () -> Unit,
     onVolver: () -> Unit
 ) {
     var busqueda by remember {
         mutableStateOf("")
+    }
+
+    var categoriaPendiente by remember {
+        mutableStateOf<Categoria?>(null)
     }
 
     val categoriasFiltradas = categorias.filter {
@@ -97,6 +106,15 @@ fun CategoriasScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Crear categoría")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onVerServicios,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Gestionar servicios")
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -163,11 +181,79 @@ fun CategoriasScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.labelLarge
                                 )
+
+                                OutlinedButton(
+                                    onClick = {
+                                        categoriaPendiente = categoria
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        if (categoria.activo) {
+                                            "Desactivar categoría"
+                                        } else {
+                                            "Activar categoría"
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    categoriaPendiente?.let { categoria ->
+
+        AlertDialog(
+            onDismissRequest = {
+                categoriaPendiente = null
+            },
+
+            title = {
+                Text(
+                    if (categoria.activo) {
+                        "Desactivar categoría"
+                    } else {
+                        "Activar categoría"
+                    }
+                )
+            },
+
+            text = {
+                Text(
+                    "¿Deseas ${
+                        if (categoria.activo) "desactivar" else "activar"
+                    } la categoría ${categoria.nombre}?"
+                )
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (categoria.activo) {
+                            onDesactivarCategoria(categoria.id)
+                        } else {
+                            onActivarCategoria(categoria.id)
+                        }
+
+                        categoriaPendiente = null
+                    }
+                ) {
+                    Text("Confirmar")
+                }
+            },
+
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        categoriaPendiente = null
+                    }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

@@ -19,6 +19,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,10 +36,16 @@ fun ServiciosScreen(
     servicios: List<Servicio>,
     onCrearServicio: () -> Unit,
     onSeleccionarServicio: (String) -> Unit,
+    onActivarServicio: (String) -> Unit,
+    onDesactivarServicio: (String) -> Unit,
     onVolver: () -> Unit
 ) {
     var busqueda by remember {
         mutableStateOf("")
+    }
+
+    var servicioPendiente by remember {
+        mutableStateOf<Servicio?>(null)
     }
 
     val serviciosFiltrados = servicios.filter {
@@ -164,11 +172,79 @@ fun ServiciosScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.labelLarge
                                 )
+
+                                OutlinedButton(
+                                    onClick = {
+                                        servicioPendiente = servicio
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        if (servicio.activo) {
+                                            "Desactivar servicio"
+                                        } else {
+                                            "Activar servicio"
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    servicioPendiente?.let { servicio ->
+
+        AlertDialog(
+            onDismissRequest = {
+                servicioPendiente = null
+            },
+
+            title = {
+                Text(
+                    if (servicio.activo) {
+                        "Desactivar servicio"
+                    } else {
+                        "Activar servicio"
+                    }
+                )
+            },
+
+            text = {
+                Text(
+                    "¿Deseas ${
+                        if (servicio.activo) "desactivar" else "activar"
+                    } el servicio ${servicio.nombre}?"
+                )
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (servicio.activo) {
+                            onDesactivarServicio(servicio.id)
+                        } else {
+                            onActivarServicio(servicio.id)
+                        }
+
+                        servicioPendiente = null
+                    }
+                ) {
+                    Text("Confirmar")
+                }
+            },
+
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        servicioPendiente = null
+                    }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

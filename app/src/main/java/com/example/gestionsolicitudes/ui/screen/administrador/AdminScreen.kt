@@ -29,6 +29,7 @@ fun AdminScreen(
     onGestionUsuarios: () -> Unit,
     onGestionCatalogos: () -> Unit,
     onResumenGeneral: () -> Unit,
+    onPerfil: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
 
@@ -128,6 +129,15 @@ fun AdminScreen(
             }
 
             Spacer(modifier = Modifier.weight(1f))
+
+            OutlinedButton(
+                onClick = onPerfil,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Mi perfil")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedButton(
                 onClick = onCerrarSesion,

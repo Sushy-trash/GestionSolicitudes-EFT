@@ -41,6 +41,7 @@ fun DetalleSolicitudScreen(
     mostrarAccionesCliente: Boolean = false,
     mostrarAccionesCoordinador: Boolean = false,
     onAsignarTecnico: () -> Unit = {},
+    onVerHistorial: () -> Unit = {},
     onVolver: () -> Unit,
     onConfirmarResolucion: () -> Unit = {},
     onSolicitarReapertura: () -> Unit = {}
@@ -235,10 +236,30 @@ fun DetalleSolicitudScreen(
             }
 
             item {
-                Text(
-                    text = "Historial de la solicitud",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Historial de la solicitud",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Text(
+                            text = "Consulta todos los movimientos y actualizaciones registrados."
+                        )
+
+                        Button(
+                            onClick = onVerHistorial,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ver historial completo")
+                        }
+                    }
+                }
             }
 
             if (historial.isEmpty()) {

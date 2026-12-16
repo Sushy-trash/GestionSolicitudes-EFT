@@ -29,6 +29,7 @@ fun CoordinadorScreen(
     onSolicitudesPendientes: () -> Unit,
     onSolicitudesAtrasadas: () -> Unit,
     onHistorial: () -> Unit,
+    onPerfil: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
 
@@ -130,11 +131,21 @@ fun CoordinadorScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             OutlinedButton(
+                onClick = onPerfil,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Mi perfil")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
                 onClick = onCerrarSesion,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Cerrar sesión")
             }
+
         }
     }
 }
