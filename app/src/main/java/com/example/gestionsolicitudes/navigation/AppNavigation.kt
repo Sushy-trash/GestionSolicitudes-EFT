@@ -44,6 +44,16 @@ import com.example.gestionsolicitudes.ui.screen.cliente.MisSolicitudesScreen
 import com.example.gestionsolicitudes.ui.screen.common.HistorialScreen
 import com.example.gestionsolicitudes.ui.screen.common.DetalleSolicitudScreen
 
+import com.example.gestionsolicitudes.ui.screen.coordinador.GestionSolicitudesScreen
+import com.example.gestionsolicitudes.ui.screen.coordinador.AsignarTecnicoScreen
+
+import com.example.gestionsolicitudes.data.repository.UsuarioRepository
+import com.example.gestionsolicitudes.viewmodel.UsuarioViewModel
+import com.example.gestionsolicitudes.viewmodel.UsuarioViewModelFactory
+
+import com.example.gestionsolicitudes.ui.screen.tecnico.SolicitudesAsignadasScreen
+import com.example.gestionsolicitudes.ui.screen.tecnico.RegistrarAvanceScreen
+
 @Composable
 fun AppNavigation() {
 
@@ -79,6 +89,23 @@ fun AppNavigation() {
 // ViewModel de solicitudes
     val solicitudViewModel: SolicitudViewModel = viewModel(
         factory = solicitudFactory
+    )
+
+// Repositorio de usuarios
+    val usuarioRepository = UsuarioRepository(
+        RetrofitClient.usuarioApiService {
+            token
+        }
+    )
+
+// Factory de usuarios
+    val usuarioFactory = UsuarioViewModelFactory(
+        usuarioRepository
+    )
+
+// ViewModel de usuarios
+    val usuarioViewModel: UsuarioViewModel = viewModel(
+        factory = usuarioFactory
     )
 
     val factory = AuthViewModelFactory(authRepository)
@@ -319,6 +346,113 @@ fun AppNavigation() {
         }
 
         // ---------------------------------
+        // GESTIÓN DE SOLICITUDES
+        // ---------------------------------
+
+        composable(Routes.GESTION_SOLICITUDES) {
+
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+
+            // Cargar solicitudes al entrar
+            LaunchedEffect(Unit) {
+                solicitudViewModel.cargarSolicitudes()
+            }
+
+            GestionSolicitudesScreen(
+                solicitudes = solicitudUiState.solicitudes,
+
+                onSeleccionarSolicitud = { id ->
+                    navController.navigate(
+                        Routes.detalleSolicitud(id)
+                    )
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // SOLICITUDES ASIGNADAS
+        // ---------------------------------
+
+        composable(Routes.SOLICITUDES_ASIGNADAS) {
+
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                solicitudViewModel.cargarSolicitudes()
+            }
+
+            SolicitudesAsignadasScreen(
+                solicitudes = solicitudUiState.solicitudes.filter {
+                    it.tecnicoId == uiState.userId
+                },
+
+                onSeleccionarSolicitud = { id ->
+                    navController.navigate("${Routes.REGISTRAR_AVANCE}/$id")
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // REGISTRAR AVANCE
+        // ---------------------------------
+
+        composable(
+            route = "${Routes.REGISTRAR_AVANCE}/{solicitudId}",
+            arguments = listOf(
+                navArgument("solicitudId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val solicitudId = backStackEntry.arguments
+                ?.getString("solicitudId")
+                ?: return@composable
+
+            val solicitudUiState by solicitudViewModel.uiState.collectAsState()
+
+            LaunchedEffect(solicitudId) {
+                solicitudViewModel.obtenerSolicitud(solicitudId)
+                solicitudViewModel.cargarHistorial(solicitudId)
+            }
+
+            val solicitud = solicitudUiState.solicitudSeleccionada
+
+            if (solicitud != null && solicitud.id == solicitudId) {
+
+                RegistrarAvanceScreen(
+                    solicitud = solicitud,
+                    historial = solicitudUiState.historial,
+
+                    onRegistrarAvance = { comentario, nuevoEstado ->
+                        solicitudViewModel.registrarAvance(
+                            id = solicitudId,
+                            comentario = comentario,
+                            nuevoEstado = nuevoEstado
+                        )
+                    },
+
+                    onVolver = {
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+
+                androidx.compose.material3.CircularProgressIndicator()
+
+            }
+        }
+
+        // ---------------------------------
         // CREAR SOLICITUD
         // ---------------------------------
 
@@ -450,6 +584,16 @@ fun AppNavigation() {
 
                     mostrarAccionesCliente = uiState.userRole == Rol.CLIENTE.name,
 
+                    mostrarAccionesCoordinador =
+                        uiState.userRole == Rol.COORDINADOR.name ||
+                                uiState.userRole == Rol.ADMINISTRADOR.name,
+
+                    onAsignarTecnico = {
+                        navController.navigate(
+                            "${Routes.ASIGNAR_TECNICO}/${solicitud.id}"
+                        )
+                    },
+
                     onConfirmarResolucion = {
                         solicitudViewModel.actualizarEstado(
                             id = solicitud.id,
@@ -468,6 +612,63 @@ fun AppNavigation() {
 
                     onVolver = {
                         solicitudViewModel.limpiarSolicitudSeleccionada()
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        }
+
+        // ---------------------------------
+        // ASIGNAR TÉCNICO
+        // ---------------------------------
+
+        composable(
+            route = "${Routes.ASIGNAR_TECNICO}/{solicitudId}",
+            arguments = listOf(
+                navArgument("solicitudId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val solicitudId = backStackEntry.arguments
+                ?.getString("solicitudId")
+                ?: return@composable
+
+            val solicitudState by solicitudViewModel.uiState.collectAsState()
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            LaunchedEffect(solicitudId) {
+                solicitudViewModel.obtenerSolicitud(solicitudId)
+                usuarioViewModel.cargarTecnicos()
+            }
+
+            val solicitud = solicitudState.solicitudSeleccionada
+
+            if (solicitud != null && solicitud.id == solicitudId) {
+
+                AsignarTecnicoScreen(
+                    solicitud = solicitud,
+                    tecnicos = usuarioState.tecnicos,
+
+                    onAsignarTecnico = { tecnicoId ->
+                        solicitudViewModel.asignarTecnico(
+                            id = solicitud.id,
+                            tecnicoId = tecnicoId
+                        )
+                    },
+
+                    onCambiarPrioridad = { prioridad ->
+                        solicitudViewModel.actualizarPrioridad(
+                            id = solicitud.id,
+                            prioridad = prioridad
+                        )
+                    },
+
+                    onVolver = {
                         navController.popBackStack()
                     }
                 )
