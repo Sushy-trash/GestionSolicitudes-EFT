@@ -8,6 +8,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import com.example.gestionsolicitudes.data.remote.api.AuthApiService
 import com.example.gestionsolicitudes.data.remote.api.CatalogoApiService
+import com.example.gestionsolicitudes.data.remote.api.SolicitudApiService
 
 object RetrofitClient {
 
@@ -74,6 +75,14 @@ object RetrofitClient {
     ): CatalogoApiService {
         return catalogoService(tokenProvider)
             .create(CatalogoApiService::class.java)
+    }
+
+    // Microservicio de solicitudes
+    fun solicitudApiService(
+        tokenProvider: () -> String?
+    ): SolicitudApiService {
+        return solicitudesService(tokenProvider)
+            .create(SolicitudApiService::class.java)
     }
 
 }
