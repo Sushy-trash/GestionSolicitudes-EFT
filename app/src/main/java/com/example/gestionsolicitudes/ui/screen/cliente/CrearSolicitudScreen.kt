@@ -260,14 +260,6 @@ fun CrearSolicitudScreen(
                         )
                     }
 
-                    if (errorMensaje == null) {
-                        onGuardar(
-                            titulo.trim(),
-                            descripcion.trim(),
-                            categoriaSeleccionada!!.id,
-                            servicioSeleccionado!!.id
-                        )
-                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
