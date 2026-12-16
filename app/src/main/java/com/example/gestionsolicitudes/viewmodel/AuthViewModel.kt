@@ -119,4 +119,33 @@ class AuthViewModel(
             _uiState.value = AuthUiState()
         }
     }
+
+    fun recuperarPassword(correo: String){
+        viewModelScope.launch{
+            _uiState.value =_uiState.value.copy(isPasswordResetLoading = true, passwordResetError = null, passwordResetSuccess = null)
+            try{
+                val mensaje = authRepository.recuperarPassword(correo)
+                _uiState.value = _uiState.value.copy(isPasswordResetLoading = false, passwordResetSuccess = mensaje)
+            } catch(e: Exception){
+                _uiState.value = _uiState.value.copy(isPasswordResetLoading = false, passwordResetError = "No se pudo recuperar la contraseña.")
+            }
+        }
+    }
+
+    fun restablecerPassword(token: String, nuevaPassword: String){
+        viewModelScope.launch{
+            _uiState.value =_uiState.value.copy(isPasswordResetLoading = true, passwordResetError = null, passwordResetSuccess = null)
+            try{
+                val mensaje = authRepository.restablecerPassword(token, nuevaPassword)
+                _uiState.value = _uiState.value.copy(isPasswordResetLoading = false, passwordResetSuccess = mensaje)
+            } catch(e: Exception){
+                _uiState.value = _uiState.value.copy(isPasswordResetLoading = false, passwordResetError = "No se pudo restablecer la contraseña.")
+            }
+        }
+    }
+
+    fun limpiarMensajesPassword(){
+        _uiState.value = _uiState.value.copy(passwordResetError = null, passwordResetSuccess = null)
+    }
 }
+
