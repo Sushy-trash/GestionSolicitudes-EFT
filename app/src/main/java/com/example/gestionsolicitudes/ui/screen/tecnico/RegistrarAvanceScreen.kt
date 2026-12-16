@@ -26,11 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gestionsolicitudes.model.EstadoSolicitud
 import com.example.gestionsolicitudes.model.Solicitud
+import com.example.gestionsolicitudes.model.Historial
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrarAvanceScreen(
     solicitud: Solicitud,
+    historial: List<Historial>,
     onRegistrarAvance: (String, EstadoSolicitud) -> Unit,
     onVolver: () -> Unit
 ) {
@@ -46,11 +51,19 @@ fun RegistrarAvanceScreen(
         mutableStateOf<String?>(null)
     }
 
-    val estadosDisponibles = listOf(
-        EstadoSolicitud.EN_PROCESO,
-        EstadoSolicitud.PENDIENTE_DE_INFORMACION,
-        EstadoSolicitud.RESUELTA
-    )
+    val estadosDisponibles = when (solicitud.estado) {
+
+        EstadoSolicitud.ASIGNADA -> listOf(
+            EstadoSolicitud.EN_PROCESO
+        )
+
+        EstadoSolicitud.EN_PROCESO -> listOf(
+            EstadoSolicitud.EN_PROCESO,
+            EstadoSolicitud.RESUELTA
+        )
+
+        else -> emptyList()
+    }
 
     Scaffold(
         topBar = {
@@ -176,6 +189,69 @@ fun RegistrarAvanceScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Guardar avance")
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Historial de avances",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            if (historial.isEmpty()) {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Todavía no hay avances registrados.",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+
+            } else {
+
+                historial
+                    .sortedByDescending { it.fecha }
+                    .forEach { movimiento ->
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+
+                                Text(
+                                    text = movimiento.estadoNuevo
+                                        ?.name
+                                        ?.replace("_", " ")
+                                        ?: "Movimiento registrado",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+
+                                Text(
+                                    text = movimiento.comentario
+                                )
+
+                                Text(
+                                    text = "Usuario: ${movimiento.usuarioId}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                Text(
+                                    text = "Fecha: ${
+                                        SimpleDateFormat(
+                                            "dd/MM/yyyy HH:mm",
+                                            Locale.getDefault()
+                                        ).format(Date(movimiento.fecha))
+                                    }",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
             }
         }
     }

@@ -39,6 +39,8 @@ fun DetalleSolicitudScreen(
     errorMessage: String? = null,
     successMessage: String? = null,
     mostrarAccionesCliente: Boolean = false,
+    mostrarAccionesCoordinador: Boolean = false,
+    onAsignarTecnico: () -> Unit = {},
     onVolver: () -> Unit,
     onConfirmarResolucion: () -> Unit = {},
     onSolicitarReapertura: () -> Unit = {}
@@ -198,6 +200,34 @@ fun DetalleSolicitudScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Solicitar reapertura")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (mostrarAccionesCoordinador) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Gestión de solicitud",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Button(
+                                onClick = onAsignarTecnico,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Asignar técnico y modificar prioridad")
                             }
                         }
                     }

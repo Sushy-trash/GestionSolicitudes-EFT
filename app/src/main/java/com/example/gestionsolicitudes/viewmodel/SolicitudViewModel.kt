@@ -185,17 +185,64 @@ class SolicitudViewModel(
 
     // REGISTRAR AVANCE
 
+    // REGISTRAR AVANCE DEL TÉCNICO
+
     fun registrarAvance(
         id: String,
-        comentario: String
+        comentario: String,
+        nuevoEstado: EstadoSolicitud
     ) {
         ejecutarOperacion("Avance registrado correctamente.") {
-            val solicitud = repository.registrarAvance(
-                id,
-                comentario
-            )
 
-            actualizarSolicitudEnEstado(solicitud)
+            val solicitudActual = repository.obtenerSolicitud(id)
+
+            val solicitudActualizada = when {
+                // Primera acción del técnico: comenzar el trabajo.
+                solicitudActual.estado == EstadoSolicitud.ASIGNADA &&
+                        nuevoEstado == EstadoSolicitud.EN_PROCESO -> {
+
+                    repository.actualizarEstado(
+                        id = id,
+                        estado = nuevoEstado,
+                        comentario = comentario
+                    )
+                }
+
+                // El técnico termina el trabajo.
+                solicitudActual.estado == EstadoSolicitud.EN_PROCESO &&
+                        nuevoEstado == EstadoSolicitud.RESUELTA -> {
+
+                    repository.actualizarEstado(
+                        id = id,
+                        estado = nuevoEstado,
+                        comentario = comentario
+                    )
+                }
+
+                // El técnico registra un avance sin cambiar el estado.
+                solicitudActual.estado == EstadoSolicitud.EN_PROCESO &&
+                        nuevoEstado == EstadoSolicitud.EN_PROCESO -> {
+
+                    repository.registrarAvance(
+                        id = id,
+                        comentario = comentario
+                    )
+                }
+
+                else -> {
+                    throw IllegalStateException(
+                        "La transición de estado seleccionada no está permitida."
+                    )
+                }
+            }
+
+            actualizarSolicitudEnEstado(solicitudActualizada)
+
+            val historialActualizado = repository.listarHistorial(id)
+
+            _uiState.value = _uiState.value.copy(
+                historial = historialActualizado
+            )
         }
     }
 
