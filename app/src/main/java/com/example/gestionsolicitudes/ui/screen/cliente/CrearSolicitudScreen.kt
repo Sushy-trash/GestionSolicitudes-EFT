@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gestionsolicitudes.model.Categoria
 import com.example.gestionsolicitudes.model.Servicio
+import com.example.gestionsolicitudes.validation.SolicitudValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -243,32 +244,20 @@ fun CrearSolicitudScreen(
             Button(
                 onClick = {
 
-                    errorMensaje = when {
-                        titulo.isBlank() ->
-                            "Debes ingresar un título."
+                    errorMensaje = SolicitudValidator.validarSolicitud(
+                        titulo = titulo,
+                        descripcion = descripcion,
+                        categoriaId = categoriaSeleccionada?.id,
+                        servicioId = servicioSeleccionado?.id
+                    )
 
-                        titulo.trim().length < 5 ->
-                            "El título debe tener al menos 5 caracteres."
-
-                        titulo.trim().length > 100 ->
-                            "El título no puede superar los 100 caracteres."
-
-                        descripcion.isBlank() ->
-                            "Debes ingresar una descripción."
-
-                        descripcion.trim().length < 10 ->
-                            "La descripción debe tener al menos 10 caracteres."
-
-                        descripcion.trim().length > 2000 ->
-                            "La descripción no puede superar los 2000 caracteres."
-
-                        categoriaSeleccionada == null ->
-                            "Debes seleccionar una categoría."
-
-                        servicioSeleccionado == null ->
-                            "Debes seleccionar un servicio."
-
-                        else -> null
+                    if (errorMensaje == null) {
+                        onGuardar(
+                            titulo.trim(),
+                            descripcion.trim(),
+                            categoriaSeleccionada!!.id,
+                            servicioSeleccionado!!.id
+                        )
                     }
 
                     if (errorMensaje == null) {

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.gestionsolicitudes.ui.state.AuthUiState
+import com.example.gestionsolicitudes.validation.AuthValidator
 
 @Composable
 fun LoginScreen(
@@ -44,6 +45,10 @@ fun LoginScreen(
 
     var password by rememberSaveable {
         mutableStateOf("")
+    }
+
+    var validationError by rememberSaveable {
+        mutableStateOf<String?>(null)
     }
 
     Column(
@@ -108,9 +113,11 @@ fun LoginScreen(
             Text("¿Olvidaste tu contraseña?")
         }
 
-        if (uiState.errorMessage != null) {
+        val error = validationError ?: uiState.errorMessage
+
+        if (error != null) {
             Text(
-                text = uiState.errorMessage,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -121,7 +128,14 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                onLogin(correo.trim(), password)
+                validationError = AuthValidator.validarLogin(
+                    correo = correo,
+                    password = password
+                )
+
+                if (validationError == null) {
+                    onLogin(correo.trim(), password)
+                }
             },
             enabled = correo.isNotBlank() &&
                     password.isNotBlank() &&

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.gestionsolicitudes.ui.state.AuthUiState
+import com.example.gestionsolicitudes.validation.AuthValidator
 
 @Composable
 fun RegisterScreen(
@@ -166,26 +167,14 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                validationError = when {
-                    nombre.isBlank() ||
-                            apellido.isBlank() ||
-                            correo.isBlank() ||
-                            telefono.isBlank() ||
-                            password.isBlank() ||
-                            confirmarPassword.isBlank() ->
-                        "Todos los campos son obligatorios."
-
-                    !correo.contains("@") ->
-                        "Ingresa un correo electrónico válido."
-
-                    password.length < 8 ->
-                        "La contraseña debe tener al menos 8 caracteres."
-
-                    password != confirmarPassword ->
-                        "Las contraseñas no coinciden."
-
-                    else -> null
-                }
+                validationError = AuthValidator.validarRegistro(
+                    nombre = nombre,
+                    apellido = apellido,
+                    correo = correo,
+                    telefono = telefono,
+                    password = password,
+                    confirmarPassword = confirmarPassword
+                )
 
                 if (validationError == null) {
                     onRegister(

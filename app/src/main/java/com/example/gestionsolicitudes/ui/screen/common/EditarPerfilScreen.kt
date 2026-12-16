@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.example.gestionsolicitudes.validation.UsuarioValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +49,10 @@ fun EditarPerfilScreen(
 
     var telefono by rememberSaveable {
         mutableStateOf(telefonoActual)
+    }
+
+    var validationError by rememberSaveable {
+        mutableStateOf<String?>(null)
     }
 
     LaunchedEffect(nombreActual, apellidoActual, telefonoActual) {
@@ -106,9 +111,11 @@ fun EditarPerfilScreen(
                 enabled = !isLoading
             )
 
-            if (errorMessage != null) {
+            val errorMostrar = validationError ?: errorMessage
+
+            errorMostrar?.let { mensaje ->
                 Text(
-                    text = errorMessage,
+                    text = mensaje,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -124,11 +131,19 @@ fun EditarPerfilScreen(
 
             Button(
                 onClick = {
-                    onGuardar(
-                        nombre.trim(),
-                        apellido.trim(),
-                        telefono.trim()
+                    validationError = UsuarioValidator.validarDatosPersonales(
+                        nombre = nombre,
+                        apellido = apellido,
+                        telefono = telefono
                     )
+
+                    if (validationError == null) {
+                        onGuardar(
+                            nombre.trim(),
+                            apellido.trim(),
+                            telefono.trim()
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading &&
