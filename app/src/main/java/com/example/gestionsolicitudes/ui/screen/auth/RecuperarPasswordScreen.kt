@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,12 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun RecuperarPasswordScreen(
     onEnviarSolicitud: (String) -> Unit,
+    onIrRestablecer: () -> Unit,
     onVolverLogin: () -> Unit,
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -107,6 +109,13 @@ fun RecuperarPasswordScreen(
                 text = successMessage,
                 color = MaterialTheme.colorScheme.primary
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Ingresa el código que aparece en la consola del servicio de autenticación para continuar.",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -131,12 +140,37 @@ fun RecuperarPasswordScreen(
                     onEnviarSolicitud(correoLimpio)
                 }
             },
-            enabled = correo.isNotBlank() && !isLoading,
+            enabled = correo.isNotBlank() &&
+                    !isLoading &&
+                    successMessage == null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Enviar solicitud")
+
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.height(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Enviar solicitud")
+            }
+        }
+
+        if (successMessage != null) {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onIrRestablecer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text("Ingresar código de recuperación")
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

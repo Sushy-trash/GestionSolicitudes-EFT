@@ -6,5 +6,10 @@ data class AuthUiState(
     val errorMessage: String? = null,
     val userId: String? = null,
     val userName: String? = null,
-    val userRole: String? = null
+    val userRole: String? = null,
+
+    // Recuperación de contraseña
+    val isPasswordResetLoading: Boolean = false,
+    val passwordResetError: String? = null,
+    val passwordResetSuccess: String? = null
 )

@@ -104,6 +104,98 @@ class AuthViewModel(
         }
     }
 
+    // SOLICITAR RECUPERACIÓN DE CONTRASEÑA
+    fun recuperarPassword(correo: String) {
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isPasswordResetLoading = true,
+                passwordResetError = null,
+                passwordResetSuccess = null
+            )
+
+            try {
+                val mensaje = authRepository.recuperarPassword(correo)
+
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetSuccess = mensaje
+                )
+
+            } catch (e: HttpException) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = when (e.code()) {
+                        400 -> "El correo ingresado no es válido."
+                        503 -> "La recuperación de contraseña no está habilitada."
+                        else -> "Error del servidor: ${e.code()}"
+                    }
+                )
+
+            } catch (e: IOException) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = "No se pudo conectar con el servidor."
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = "Ocurrió un error inesperado."
+                )
+            }
+        }
+    }
+
+    // RESTABLECER CONTRASEÑA
+    fun restablecerPassword(
+        token: String,
+        nuevaPassword: String
+    ) {
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isPasswordResetLoading = true,
+                passwordResetError = null,
+                passwordResetSuccess = null
+            )
+
+            try {
+                val mensaje = authRepository.restablecerPassword(
+                    token = token,
+                    nuevaPassword = nuevaPassword
+                )
+
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetSuccess = mensaje
+                )
+
+            } catch (e: HttpException) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = when (e.code()) {
+                        400 -> "El código es inválido o ha expirado. Verifica los datos."
+                        503 -> "La recuperación de contraseña no está habilitada."
+                        else -> "Error del servidor: ${e.code()}"
+                    }
+                )
+
+            } catch (e: IOException) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = "No se pudo conectar con el servidor."
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isPasswordResetLoading = false,
+                    passwordResetError = "Ocurrió un error inesperado."
+                )
+            }
+        }
+    }
+
     // LIMPIAR MENSAJES DE ERROR
     fun limpiarError() {
         _uiState.value = _uiState.value.copy(
@@ -111,8 +203,15 @@ class AuthViewModel(
         )
     }
 
+    // LIMPIAR MENSAJES DE RECUPERACIÓN
+    fun limpiarMensajesPassword() {
+        _uiState.value = _uiState.value.copy(
+            passwordResetError = null,
+            passwordResetSuccess = null
+        )
+    }
 
-    //CERRAR SESIÓN
+    // CERRAR SESIÓN
     fun cerrarSesion() {
         viewModelScope.launch {
             authRepository.cerrarSesion()

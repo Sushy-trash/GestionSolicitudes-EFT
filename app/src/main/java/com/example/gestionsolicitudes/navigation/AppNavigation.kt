@@ -21,6 +21,8 @@ import com.example.gestionsolicitudes.viewmodel.AuthViewModelFactory
 
 import com.example.gestionsolicitudes.ui.screen.auth.LoginScreen
 import com.example.gestionsolicitudes.ui.screen.auth.RegisterScreen
+import com.example.gestionsolicitudes.ui.screen.auth.RecuperarPasswordScreen
+import com.example.gestionsolicitudes.ui.screen.auth.RestablecerPasswordScreen
 
 import com.example.gestionsolicitudes.ui.screen.cliente.ClienteScreen
 import com.example.gestionsolicitudes.ui.screen.coordinador.CoordinadorScreen
@@ -267,12 +269,51 @@ fun AppNavigation() {
         composable(Routes.RECOVER_PASSWORD) {
 
             RecuperarPasswordScreen(
+
                 onEnviarSolicitud = { correo ->
-                    // Pendiente de conectar con AuthService.
+                    authViewModel.recuperarPassword(correo)
                 },
+
+                onIrRestablecer = {
+                    navController.navigate(Routes.RESET_PASSWORD)
+                },
+
                 onVolverLogin = {
+                    authViewModel.limpiarMensajesPassword()
                     navController.popBackStack()
-                }
+                },
+
+                isLoading = uiState.isPasswordResetLoading,
+                errorMessage = uiState.passwordResetError,
+                successMessage = uiState.passwordResetSuccess
+            )
+        }
+
+        composable(Routes.RESET_PASSWORD) {
+
+            RestablecerPasswordScreen(
+
+                onRestablecer = { token, nuevaPassword ->
+                    authViewModel.restablecerPassword(
+                        token = token,
+                        nuevaPassword = nuevaPassword
+                    )
+                },
+
+                onVolverLogin = {
+                    authViewModel.limpiarMensajesPassword()
+
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.LOGIN) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                },
+
+                isLoading = uiState.isPasswordResetLoading,
+                errorMessage = uiState.passwordResetError,
+                successMessage = uiState.passwordResetSuccess
             )
         }
 

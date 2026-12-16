@@ -4,6 +4,8 @@ import com.example.gestionsolicitudes.data.remote.api.AuthApiService
 import com.example.gestionsolicitudes.data.remote.dto.AuthResponse
 import com.example.gestionsolicitudes.data.remote.dto.LoginRequest
 import com.example.gestionsolicitudes.data.remote.dto.RegisterRequest
+import com.example.gestionsolicitudes.data.remote.dto.RecuperarPasswordRequest
+import com.example.gestionsolicitudes.data.remote.dto.RestablecerPasswordRequest
 import com.example.gestionsolicitudes.security.SessionManager
 import com.example.gestionsolicitudes.security.TokenManager
 
@@ -48,6 +50,34 @@ class AuthRepository(
         guardarDatosSesion(response)
 
         return response
+    }
+
+    suspend fun recuperarPassword(
+        correo: String
+    ): String {
+
+        val response = authApiService.recuperarPassword(
+            RecuperarPasswordRequest(correo)
+        )
+
+        return response["mensaje"]
+            ?: "Si existe una cuenta activa, se iniciará la recuperación."
+    }
+
+    suspend fun restablecerPassword(
+        token: String,
+        nuevaPassword: String
+    ): String {
+
+        val response = authApiService.restablecerPassword(
+            RestablecerPasswordRequest(
+                token = token,
+                nuevaPassword = nuevaPassword
+            )
+        )
+
+        return response["mensaje"]
+            ?: "Contraseña actualizada correctamente."
     }
 
     private suspend fun guardarDatosSesion(response: AuthResponse) {
