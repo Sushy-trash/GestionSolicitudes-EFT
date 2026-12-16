@@ -2,14 +2,16 @@
 
 object Constants {
 
-    // Microservicios del backend
-    const val AUTH_BASE_URL = "http://10.0.2.2:8081/"
+    // Microservicios del backend mediante ADB Reverse
 
-    const val SOLICITUDES_BASE_URL = "http://10.0.2.2:8082/"
+    const val AUTH_BASE_URL = "http://127.0.0.1:8081/"
 
-    const val CATALOGO_BASE_URL = "http://10.0.2.2:8083/"
+    const val SOLICITUDES_BASE_URL = "http://127.0.0.1:8082/"
+
+    const val CATALOGO_BASE_URL = "http://127.0.0.1:8083/"
 
     // Preferencias de sesión
+
     const val SESSION_PREFERENCES = "gestion_solicitudes_session"
 
     const val TOKEN_KEY = "jwt_token"

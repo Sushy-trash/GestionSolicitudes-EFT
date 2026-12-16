@@ -3,7 +3,7 @@
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-object ExternalRetrofitClient {
+object  ExternalRetrofitClient {
 
     private const val BASE_URL = "https://jsonplaceholder.typicode.com/"
 

@@ -12,11 +12,13 @@ import com.example.gestionsolicitudes.data.remote.api.SolicitudApiService
 import com.example.gestionsolicitudes.data.remote.api.UsuarioApiService
 import com.example.gestionsolicitudes.data.remote.api.EvidenciaApiService
 
+import java.util.concurrent.TimeUnit
+
 object RetrofitClient {
 
     private val loggingInterceptor =
         HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = HttpLoggingInterceptor.Level.BASIC
         }
 
     private fun createClient(
@@ -24,6 +26,10 @@ object RetrofitClient {
     ): OkHttpClient {
 
         return OkHttpClient.Builder().apply {
+
+            connectTimeout(30, TimeUnit.SECONDS)
+            readTimeout(45, TimeUnit.SECONDS)
+            writeTimeout(30, TimeUnit.SECONDS)
 
             addInterceptor(loggingInterceptor)
 
@@ -89,7 +95,6 @@ object RetrofitClient {
             .create(CatalogoApiService::class.java)
     }
 
-    // Microservicio de solicitudes
     fun solicitudApiService(
         tokenProvider: () -> String?
     ): SolicitudApiService {
@@ -97,12 +102,11 @@ object RetrofitClient {
             .create(SolicitudApiService::class.java)
     }
 
-    // Servicio de evidencias con autenticación
+    // Servicio de evidencias
     fun evidenciaApiService(
         tokenProvider: () -> String?
     ): EvidenciaApiService {
         return solicitudesService(tokenProvider)
             .create(EvidenciaApiService::class.java)
     }
-
 }

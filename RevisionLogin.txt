@@ -1,0 +1,620 @@
+﻿
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\AndroidManifest.xml
+========================================
+
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <application
+        android:usesCleartextTraffic="true"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GestionSolicitudes">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.GestionSolicitudes"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+
+        </provider>
+
+    </application>
+
+</manifest>
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\remote\RetrofitClient.kt
+========================================
+
+package com.example.gestionsolicitudes.data.remote
+
+import com.example.gestionsolicitudes.security.AuthInterceptor
+import com.example.gestionsolicitudes.utils.Constants
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import com.example.gestionsolicitudes.data.remote.api.AuthApiService
+import com.example.gestionsolicitudes.data.remote.api.CatalogoApiService
+import com.example.gestionsolicitudes.data.remote.api.SolicitudApiService
+import com.example.gestionsolicitudes.data.remote.api.UsuarioApiService
+import com.example.gestionsolicitudes.data.remote.api.EvidenciaApiService
+
+object RetrofitClient {
+
+    private val loggingInterceptor =
+        HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+
+    private fun createClient(
+        tokenProvider: (() -> String?)? = null
+    ): OkHttpClient {
+
+        return OkHttpClient.Builder().apply {
+
+            addInterceptor(loggingInterceptor)
+
+            if (tokenProvider != null) {
+                addInterceptor(AuthInterceptor(tokenProvider))
+            }
+
+        }.build()
+    }
+
+    private fun createRetrofit(
+        baseUrl: String,
+        tokenProvider: (() -> String?)? = null
+    ): Retrofit {
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(createClient(tokenProvider))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    // Microservicio de autenticación
+    fun authService(): AuthApiService {
+        return createRetrofit(Constants.AUTH_BASE_URL)
+            .create(AuthApiService::class.java)
+    }
+
+    // Servicio de usuarios con autenticación
+    fun usuarioApiService(
+        tokenProvider: () -> String?
+    ): UsuarioApiService {
+        return createRetrofit(
+            Constants.AUTH_BASE_URL,
+            tokenProvider
+        ).create(UsuarioApiService::class.java)
+    }
+
+    // Microservicio de solicitudes
+    fun solicitudesService(
+        tokenProvider: () -> String?
+    ): Retrofit {
+        return createRetrofit(
+            Constants.SOLICITUDES_BASE_URL,
+            tokenProvider
+        )
+    }
+
+    // Microservicio de catálogo
+    fun catalogoService(
+        tokenProvider: () -> String?
+    ): Retrofit {
+        return createRetrofit(
+            Constants.CATALOGO_BASE_URL,
+            tokenProvider
+        )
+    }
+
+    fun catalogoApiService(
+        tokenProvider: () -> String?
+    ): CatalogoApiService {
+        return catalogoService(tokenProvider)
+            .create(CatalogoApiService::class.java)
+    }
+
+    // Microservicio de solicitudes
+    fun solicitudApiService(
+        tokenProvider: () -> String?
+    ): SolicitudApiService {
+        return solicitudesService(tokenProvider)
+            .create(SolicitudApiService::class.java)
+    }
+
+    // Servicio de evidencias con autenticación
+    fun evidenciaApiService(
+        tokenProvider: () -> String?
+    ): EvidenciaApiService {
+        return solicitudesService(tokenProvider)
+            .create(EvidenciaApiService::class.java)
+    }
+
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\remote\api\AuthApiService.kt
+========================================
+
+package com.example.gestionsolicitudes.data.remote.api
+
+import com.example.gestionsolicitudes.data.remote.dto.AuthResponse
+import com.example.gestionsolicitudes.data.remote.dto.LoginRequest
+import com.example.gestionsolicitudes.data.remote.dto.RegisterRequest
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+interface AuthApiService {
+
+    @POST("api/auth/login")
+    suspend fun login(
+        @Body request: LoginRequest
+    ): AuthResponse
+
+    @POST("api/auth/register")
+    suspend fun registrar(
+        @Body request: RegisterRequest
+    ): AuthResponse
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\remote\dto\AuthResponse.kt
+========================================
+
+package com.example.gestionsolicitudes.data.remote.dto
+
+data class AuthResponse(
+    val token: String,
+    val tipo: String,
+    val usuario: UsuarioResponse
+)
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\remote\dto\LoginRequest.kt
+========================================
+
+package com.example.gestionsolicitudes.data.remote.dto
+
+data class LoginRequest(
+    val correo: String,
+    val password: String
+)
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\remote\dto\UsuarioResponse.kt
+========================================
+
+package com.example.gestionsolicitudes.data.remote.dto
+
+data class UsuarioResponse(
+    val id: String,
+    val nombre: String,
+    val apellido: String,
+    val correo: String,
+    val telefono: String,
+    val rol: String,
+    val activo: Boolean
+)
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\data\repository\AuthRepository.kt
+========================================
+
+package com.example.gestionsolicitudes.data.repository
+
+import com.example.gestionsolicitudes.data.remote.api.AuthApiService
+import com.example.gestionsolicitudes.data.remote.dto.AuthResponse
+import com.example.gestionsolicitudes.data.remote.dto.LoginRequest
+import com.example.gestionsolicitudes.data.remote.dto.RegisterRequest
+import com.example.gestionsolicitudes.security.SessionManager
+import com.example.gestionsolicitudes.security.TokenManager
+
+class AuthRepository(
+    private val authApiService: AuthApiService,
+    private val tokenManager: TokenManager,
+    private val sessionManager: SessionManager
+) {
+
+    suspend fun login(
+        correo: String,
+        password: String
+    ): AuthResponse {
+
+        val response = authApiService.login(
+            LoginRequest(correo, password)
+        )
+
+        guardarDatosSesion(response)
+
+        return response
+    }
+
+    suspend fun registrar(
+        nombre: String,
+        apellido: String,
+        correo: String,
+        telefono: String,
+        password: String
+    ): AuthResponse {
+
+        val response = authApiService.registrar(
+            RegisterRequest(
+                nombre = nombre,
+                apellido = apellido,
+                correo = correo,
+                telefono = telefono,
+                password = password
+            )
+        )
+
+        guardarDatosSesion(response)
+
+        return response
+    }
+
+    private suspend fun guardarDatosSesion(response: AuthResponse) {
+
+        tokenManager.guardarToken(response.token)
+
+        sessionManager.guardarSesion(
+            userId = response.usuario.id,
+            nombre = "${response.usuario.nombre} ${response.usuario.apellido}",
+            correo = response.usuario.correo,
+            rol = response.usuario.rol
+        )
+    }
+
+    suspend fun cerrarSesion() {
+        tokenManager.eliminarToken()
+        sessionManager.cerrarSesion()
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\security\AuthInterceptor.kt
+========================================
+
+package com.example.gestionsolicitudes.security
+
+import okhttp3.Interceptor
+import okhttp3.Response
+
+class AuthInterceptor(
+    private val tokenProvider: () -> String?
+) : Interceptor {
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+
+        val originalRequest = chain.request()
+
+        val token = tokenProvider()
+
+        val newRequest = originalRequest.newBuilder().apply {
+
+            if (!token.isNullOrBlank()) {
+                addHeader("Authorization", "Bearer $token")
+            }
+
+            addHeader("Accept", "application/json")
+
+        }.build()
+
+        return chain.proceed(newRequest)
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\security\SessionManager.kt
+========================================
+
+package com.example.gestionsolicitudes.security
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class SessionManager(context: Context) {
+
+    private val appContext = context.applicationContext
+
+    companion object {
+        private val USER_ID_KEY = stringPreferencesKey("user_id")
+        private val USER_NAME_KEY = stringPreferencesKey("user_name")
+        private val USER_EMAIL_KEY = stringPreferencesKey("user_email")
+        private val USER_ROLE_KEY = stringPreferencesKey("user_role")
+    }
+
+    // Guardar información del usuario
+    suspend fun guardarSesion(
+        userId: String,
+        nombre: String,
+        correo: String,
+        rol: String
+    ) {
+        appContext.sessionDataStore.edit { preferences ->
+
+            preferences[USER_ID_KEY] = userId
+            preferences[USER_NAME_KEY] = nombre
+            preferences[USER_EMAIL_KEY] = correo
+            preferences[USER_ROLE_KEY] = rol
+
+        }
+    }
+
+    // Obtener información de la sesión
+    val userId: Flow<String?> =
+        appContext.sessionDataStore.data.map {
+            it[USER_ID_KEY]
+        }
+
+    val nombre: Flow<String?> =
+        appContext.sessionDataStore.data.map {
+            it[USER_NAME_KEY]
+        }
+
+    val correo: Flow<String?> =
+        appContext.sessionDataStore.data.map {
+            it[USER_EMAIL_KEY]
+        }
+
+    val rol: Flow<String?> =
+        appContext.sessionDataStore.data.map {
+            it[USER_ROLE_KEY]
+        }
+
+    // Cerrar sesión y eliminar los datos del usuario
+    suspend fun cerrarSesion() {
+        appContext.sessionDataStore.edit { preferences ->
+
+            preferences.remove(USER_ID_KEY)
+            preferences.remove(USER_NAME_KEY)
+            preferences.remove(USER_EMAIL_KEY)
+            preferences.remove(USER_ROLE_KEY)
+
+        }
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\security\TokenManager.kt
+========================================
+
+package com.example.gestionsolicitudes.security
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.firstOrNull
+
+internal val Context.sessionDataStore by preferencesDataStore(
+    name = "gestion_solicitudes_session"
+)
+
+class TokenManager(context: Context) {
+
+    private val appContext = context.applicationContext
+
+    companion object {
+        private val TOKEN_KEY = stringPreferencesKey("jwt_token")
+    }
+
+    // Guardar el token JWT
+    suspend fun guardarToken(token: String) {
+        appContext.sessionDataStore.edit { preferences ->
+            preferences[TOKEN_KEY] = token
+        }
+    }
+
+    // Obtener el token JWT
+    suspend fun obtenerToken(): String? {
+        return appContext.sessionDataStore.data.map { preferences ->
+            preferences[TOKEN_KEY]
+        }.firstOrNull()
+    }
+
+    // Observar cambios del token
+    val tokenFlow: Flow<String?> =
+        appContext.sessionDataStore.data.map { preferences ->
+            preferences[TOKEN_KEY]
+        }
+
+    // Eliminar el token al cerrar sesión
+    suspend fun eliminarToken() {
+        appContext.sessionDataStore.edit { preferences ->
+            preferences.remove(TOKEN_KEY)
+        }
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\utils\Constants.kt
+========================================
+
+package com.example.gestionsolicitudes.utils
+
+object Constants {
+
+    // Microservicios del backend
+    const val AUTH_BASE_URL = "http://10.0.2.2:8081/"
+
+    const val SOLICITUDES_BASE_URL = "http://10.0.2.2:8082/"
+
+    const val CATALOGO_BASE_URL = "http://10.0.2.2:8083/"
+
+    // Preferencias de sesión
+    const val SESSION_PREFERENCES = "gestion_solicitudes_session"
+
+    const val TOKEN_KEY = "jwt_token"
+
+    const val USER_ID_KEY = "user_id"
+
+    const val USER_ROLE_KEY = "user_role"
+}
+
+========================================
+ARCHIVO: C:\Users\Daniel\AndroidStudioProjects\GestionSolicitudes2\app\src\main\java\com\example\gestionsolicitudes\viewmodel\AuthViewModel.kt
+========================================
+
+package com.example.gestionsolicitudes.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.gestionsolicitudes.data.repository.AuthRepository
+import com.example.gestionsolicitudes.ui.state.AuthUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+class AuthViewModel(
+    private val authRepository: AuthRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AuthUiState())
+    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    // INICIAR SESIÓN
+    fun login(correo: String, password: String) {
+        viewModelScope.launch {
+            _uiState.value = AuthUiState(isLoading = true)
+
+            try {
+                val response = authRepository.login(correo, password)
+
+                _uiState.value = AuthUiState(
+                    isAuthenticated = true,
+                    userId = response.usuario.id,
+                    userName = "${response.usuario.nombre} ${response.usuario.apellido}",
+                    userRole = response.usuario.rol
+                )
+
+            } catch (e: HttpException) {
+                _uiState.value = AuthUiState(
+                    errorMessage = when (e.code()) {
+                        401 -> "Correo o contraseña incorrectos."
+                        400 -> "Los datos ingresados no son válidos."
+                        else -> "Error del servidor: ${e.code()}"
+                    }
+                )
+
+            } catch (e: IOException) {
+                _uiState.value = AuthUiState(
+                    errorMessage = "No se pudo conectar con el servidor."
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState(
+                    errorMessage = "Ocurrió un error inesperado."
+                )
+            }
+        }
+    }
+
+    // REGISTRAR USUARIO
+    fun registrar(
+        nombre: String,
+        apellido: String,
+        correo: String,
+        telefono: String,
+        password: String
+    ) {
+        viewModelScope.launch {
+            _uiState.value = AuthUiState(isLoading = true)
+
+            try {
+                val response = authRepository.registrar(
+                    nombre = nombre,
+                    apellido = apellido,
+                    correo = correo,
+                    telefono = telefono,
+                    password = password
+                )
+
+                _uiState.value = AuthUiState(
+                    isAuthenticated = true,
+                    userId = response.usuario.id,
+                    userName = "${response.usuario.nombre} ${response.usuario.apellido}",
+                    userRole = response.usuario.rol
+                )
+
+            } catch (e: HttpException) {
+                _uiState.value = AuthUiState(
+                    errorMessage = when (e.code()) {
+                        400 -> "No fue posible registrar. Revisa los datos ingresados."
+                        409 -> "Ya existe una cuenta con ese correo."
+                        else -> "Error del servidor: ${e.code()}"
+                    }
+                )
+
+            } catch (e: IOException) {
+                _uiState.value = AuthUiState(
+                    errorMessage = "No se pudo conectar con el servidor."
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState(
+                    errorMessage = "Ocurrió un error inesperado."
+                )
+            }
+        }
+    }
+
+    // LIMPIAR MENSAJES DE ERROR
+    fun limpiarError() {
+        _uiState.value = _uiState.value.copy(
+            errorMessage = null
+        )
+    }
+
+
+    //CERRAR SESIÓN
+    fun cerrarSesion() {
+        viewModelScope.launch {
+            authRepository.cerrarSesion()
+            _uiState.value = AuthUiState()
+        }
+    }
+}
