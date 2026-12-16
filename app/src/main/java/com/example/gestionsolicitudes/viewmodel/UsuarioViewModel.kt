@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 import com.example.gestionsolicitudes.data.repository.UsuarioRepository
+import com.example.gestionsolicitudes.model.Rol
 import com.example.gestionsolicitudes.ui.state.UsuarioUiState
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,125 @@ class UsuarioViewModel(
     val uiState: StateFlow<UsuarioUiState> =
         _uiState.asStateFlow()
 
+    // LISTAR TODOS LOS USUARIOS
+
+    fun cargarUsuarios() {
+
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                successMessage = null
+            )
+
+            try {
+
+                val usuarios = repository.listarUsuarios()
+
+                _uiState.value = _uiState.value.copy(
+                    usuarios = usuarios,
+                    isLoading = false
+                )
+
+            } catch (e: Exception) {
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message
+                        ?: "No se pudieron cargar los usuarios."
+                )
+            }
+        }
+    }
+
+    // CARGAR UN USUARIO
+
+    fun cargarUsuario(id: String) {
+
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                successMessage = null
+            )
+
+            try {
+
+                val usuario = repository.obtenerUsuario(id)
+
+                _uiState.value = _uiState.value.copy(
+                    usuario = usuario,
+                    isLoading = false
+                )
+
+            } catch (e: Exception) {
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message
+                        ?: "No se pudo obtener el usuario."
+                )
+            }
+        }
+    }
+
+    // CAMBIAR ROL
+
+    fun cambiarRol(
+        id: String,
+        rol: Rol
+    ) {
+
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                successMessage = null
+            )
+
+            try {
+
+                val actualizado = repository.cambiarRol(id, rol)
+
+                val usuariosActualizados =
+                    _uiState.value.usuarios.map { usuario ->
+                        if (usuario.id == actualizado.id) {
+                            actualizado
+                        } else {
+                            usuario
+                        }
+                    }
+
+                val tecnicosActualizados =
+                    _uiState.value.tecnicos.map { tecnico ->
+                        if (tecnico.id == actualizado.id) {
+                            actualizado
+                        } else {
+                            tecnico
+                        }
+                    }
+
+                _uiState.value = _uiState.value.copy(
+                    usuarios = usuariosActualizados,
+                    tecnicos = tecnicosActualizados,
+                    usuario = actualizado,
+                    isLoading = false,
+                    successMessage = "Rol actualizado correctamente."
+                )
+
+            } catch (e: Exception) {
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message
+                        ?: "No se pudo cambiar el rol."
+                )
+            }
+        }
+    }
 
     // CARGAR TÉCNICOS
 
@@ -53,8 +173,7 @@ class UsuarioViewModel(
         }
     }
 
-
-    // CARGAR PERFIL DEL USUARIO
+    // CARGAR PERFIL
 
     fun cargarPerfil() {
 
@@ -86,7 +205,6 @@ class UsuarioViewModel(
         }
     }
 
-
     // ACTUALIZAR PERFIL
 
     fun actualizarPerfil(
@@ -117,15 +235,14 @@ class UsuarioViewModel(
 
             try {
 
-                val usuarioActualizado =
-                    repository.actualizarPerfil(
-                        nombre = nombre.trim(),
-                        apellido = apellido.trim(),
-                        telefono = telefono.trim()
-                    )
+                val actualizado = repository.actualizarPerfil(
+                    nombre.trim(),
+                    apellido.trim(),
+                    telefono.trim()
+                )
 
                 _uiState.value = _uiState.value.copy(
-                    usuario = usuarioActualizado,
+                    usuario = actualizado,
                     isLoading = false,
                     successMessage = "Perfil actualizado correctamente."
                 )
@@ -140,7 +257,6 @@ class UsuarioViewModel(
             }
         }
     }
-
 
     // LIMPIAR MENSAJES
 

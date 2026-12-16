@@ -34,7 +34,10 @@ import com.example.gestionsolicitudes.model.Usuario
 @Composable
 fun UsuariosScreen(
     usuarios: List<Usuario>,
+    isLoading: Boolean,
+    errorMessage: String?,
     onSeleccionarUsuario: (String) -> Unit,
+    onActualizar: () -> Unit,
     onVolver: () -> Unit
 ) {
     var busqueda by remember {
@@ -82,12 +85,38 @@ fun UsuariosScreen(
                 Text("Volver al panel")
             }
 
+            if (isLoading) {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+
+            if (errorMessage != null) {
+
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error
+                )
+
+                OutlinedButton(
+                    onClick = onActualizar,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reintentar")
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "Usuarios registrados: ${usuarios.size}",
                 style = MaterialTheme.typography.titleLarge
             )
+
+            OutlinedButton(
+                onClick = onActualizar,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Actualizar listado")
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
