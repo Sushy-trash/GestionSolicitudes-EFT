@@ -10,6 +10,8 @@ import com.example.gestionsolicitudes.data.remote.api.AuthApiService
 import com.example.gestionsolicitudes.data.remote.api.CatalogoApiService
 import com.example.gestionsolicitudes.data.remote.api.SolicitudApiService
 import com.example.gestionsolicitudes.data.remote.api.UsuarioApiService
+import com.example.gestionsolicitudes.data.remote.api.EvidenciaApiService
+
 object RetrofitClient {
 
     private val loggingInterceptor =
@@ -93,6 +95,14 @@ object RetrofitClient {
     ): SolicitudApiService {
         return solicitudesService(tokenProvider)
             .create(SolicitudApiService::class.java)
+    }
+
+    // Servicio de evidencias con autenticación
+    fun evidenciaApiService(
+        tokenProvider: () -> String?
+    ): EvidenciaApiService {
+        return solicitudesService(tokenProvider)
+            .create(EvidenciaApiService::class.java)
     }
 
 }
