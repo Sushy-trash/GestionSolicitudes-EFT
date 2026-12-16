@@ -35,6 +35,9 @@ fun DetalleSolicitudScreen(
     nombreCategoria: String,
     nombreServicio: String,
     historial: List<Historial>,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    successMessage: String? = null,
     mostrarAccionesCliente: Boolean = false,
     onVolver: () -> Unit,
     onConfirmarResolucion: () -> Unit = {},
@@ -64,6 +67,55 @@ fun DetalleSolicitudScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Volver")
+                }
+            }
+
+            // INDICADOR DE CARGA
+
+            if (isLoading) {
+                item {
+                    Text(
+                        text = "Procesando solicitud...",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            // MENSAJE DE ÉXITO
+
+            if (successMessage != null) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Text(
+                            text = successMessage,
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+
+            // MENSAJE DE ERROR
+
+            if (errorMessage != null) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                 }
             }
 
