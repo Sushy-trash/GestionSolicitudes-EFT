@@ -1,1 +1,79 @@
 ﻿package com.example.gestionsolicitudes.data.remote
+
+import com.example.gestionsolicitudes.security.AuthInterceptor
+import com.example.gestionsolicitudes.utils.Constants
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import com.example.gestionsolicitudes.data.remote.api.AuthApiService
+import com.example.gestionsolicitudes.data.remote.api.CatalogoApiService
+
+object RetrofitClient {
+
+    private val loggingInterceptor =
+        HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+
+    private fun createClient(
+        tokenProvider: (() -> String?)? = null
+    ): OkHttpClient {
+
+        return OkHttpClient.Builder().apply {
+
+            addInterceptor(loggingInterceptor)
+
+            if (tokenProvider != null) {
+                addInterceptor(AuthInterceptor(tokenProvider))
+            }
+
+        }.build()
+    }
+
+    private fun createRetrofit(
+        baseUrl: String,
+        tokenProvider: (() -> String?)? = null
+    ): Retrofit {
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(createClient(tokenProvider))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    // Microservicio de autenticación
+    fun authService(): AuthApiService {
+        return createRetrofit(Constants.AUTH_BASE_URL)
+            .create(AuthApiService::class.java)
+    }
+
+    // Microservicio de solicitudes
+    fun solicitudesService(
+        tokenProvider: () -> String?
+    ): Retrofit {
+        return createRetrofit(
+            Constants.SOLICITUDES_BASE_URL,
+            tokenProvider
+        )
+    }
+
+    // Microservicio de catálogo
+    fun catalogoService(
+        tokenProvider: () -> String?
+    ): Retrofit {
+        return createRetrofit(
+            Constants.CATALOGO_BASE_URL,
+            tokenProvider
+        )
+    }
+
+    fun catalogoApiService(
+        tokenProvider: () -> String?
+    ): CatalogoApiService {
+        return catalogoService(tokenProvider)
+            .create(CatalogoApiService::class.java)
+    }
+
+}
