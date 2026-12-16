@@ -59,6 +59,9 @@ import com.example.gestionsolicitudes.ui.screen.tecnico.RegistrarAvanceScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.CategoriasScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.ServiciosScreen
 import com.example.gestionsolicitudes.ui.screen.administrador.EditarCatalogoScreen
+import com.example.gestionsolicitudes.ui.screen.administrador.UsuariosScreen
+import com.example.gestionsolicitudes.ui.screen.administrador.DetalleUsuarioScreen
+
 import com.example.gestionsolicitudes.data.remote.ExternalRetrofitClient
 import com.example.gestionsolicitudes.data.remote.api.ExternalApiService
 import com.example.gestionsolicitudes.data.repository.ExternalRepository
@@ -66,11 +69,16 @@ import com.example.gestionsolicitudes.viewmodel.ExternalViewModel
 import com.example.gestionsolicitudes.viewmodel.ExternalViewModelFactory
 import com.example.gestionsolicitudes.ui.screen.common.ExternalPostsScreen
 
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.collectAsState
-
 import com.example.gestionsolicitudes.ui.screen.auth.RecuperarPasswordScreen
 import com.example.gestionsolicitudes.ui.screen.auth.RestablecerPasswordScreen
+
+import com.example.gestionsolicitudes.ui.screen.administrador.ResumenGeneralScreen
+
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.example.gestionsolicitudes.data.repository.EvidenciaRepository
+import com.example.gestionsolicitudes.viewmodel.EvidenciaViewModel
+import com.example.gestionsolicitudes.viewmodel.EvidenciaViewModelFactory
 
 @Composable
 fun AppNavigation() {
@@ -97,6 +105,23 @@ fun AppNavigation() {
         RetrofitClient.solicitudApiService {
             token
         }
+    )
+
+// Repositorio de evidencias
+    val evidenciaRepository = EvidenciaRepository(
+        RetrofitClient.evidenciaApiService {
+            token
+        }
+    )
+
+// Factory de evidencias
+    val evidenciaFactory = EvidenciaViewModelFactory(
+        evidenciaRepository
+    )
+
+// ViewModel de evidencias
+    val evidenciaViewModel: EvidenciaViewModel = viewModel(
+        factory = evidenciaFactory
     )
 
 // Factory de solicitudes
@@ -323,7 +348,7 @@ fun AppNavigation() {
                 },
 
                 onHistorial = {
-                    navController.navigate(Routes.HISTORIAL)
+                    navController.navigate(Routes.GESTION_SOLICITUDES)
                 },
 
                 onPerfil = {
@@ -357,7 +382,7 @@ fun AppNavigation() {
                 },
 
                 onHistorial = {
-                    navController.navigate(Routes.HISTORIAL)
+                    navController.navigate(Routes.SOLICITUDES_ASIGNADAS)
                 },
 
                 onPerfil = {
@@ -415,6 +440,84 @@ fun AppNavigation() {
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        // ---------------------------------
+        // GESTIÓN DE USUARIOS
+        // ---------------------------------
+
+        composable(Routes.GESTION_USUARIOS) {
+
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                usuarioViewModel.cargarUsuarios()
+            }
+
+            UsuariosScreen(
+                usuarios = usuarioState.usuarios,
+                isLoading = usuarioState.isLoading,
+                errorMessage = usuarioState.errorMessage,
+
+                onActualizar = {
+                    usuarioViewModel.cargarUsuarios()
+                },
+
+                onSeleccionarUsuario = { id ->
+                    usuarioViewModel.limpiarMensajes()
+
+                    navController.navigate(
+                        Routes.detalleUsuario(id)
+                    )
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // DETALLE DE USUARIO
+        // ---------------------------------
+
+        composable(
+            route = Routes.DETALLE_USUARIO,
+            arguments = listOf(
+                navArgument("usuarioId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val usuarioId = backStackEntry.arguments
+                ?.getString("usuarioId")
+                ?: return@composable
+
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            LaunchedEffect(usuarioId) {
+                usuarioViewModel.cargarUsuario(usuarioId)
+            }
+
+            DetalleUsuarioScreen(
+                usuario = usuarioState.usuario,
+                isLoading = usuarioState.isLoading,
+                errorMessage = usuarioState.errorMessage,
+                successMessage = usuarioState.successMessage,
+
+                onCambiarRol = { rol ->
+                    usuarioViewModel.cambiarRol(
+                        id = usuarioId,
+                        rol = rol
+                    )
+                },
+
+                onVolver = {
+                    usuarioViewModel.limpiarMensajes()
+                    navController.popBackStack()
                 }
             )
         }
@@ -976,11 +1079,15 @@ fun AppNavigation() {
 
             val solicitudState by solicitudViewModel.uiState.collectAsState()
             val catalogoState by catalogoViewModel.uiState.collectAsState()
+            val evidenciaState by evidenciaViewModel.uiState.collectAsState()
+
+            val context = LocalContext.current
 
             LaunchedEffect(solicitudId) {
                 solicitudViewModel.obtenerSolicitud(solicitudId)
                 solicitudViewModel.cargarHistorial(solicitudId)
                 catalogoViewModel.cargarCatalogos()
+                evidenciaViewModel.cargarEvidencias(solicitudId)
             }
 
             val solicitud = solicitudState.solicitudSeleccionada
@@ -1008,6 +1115,28 @@ fun AppNavigation() {
                     mostrarAccionesCoordinador =
                         uiState.userRole == Rol.COORDINADOR.name ||
                                 uiState.userRole == Rol.ADMINISTRADOR.name,
+
+                    evidencias = evidenciaState.evidencias,
+
+                    isUploadingEvidence = evidenciaState.isUploading,
+
+                    evidenceError = evidenciaState.errorMessage,
+
+                    evidenceSuccess = evidenciaState.successMessage,
+
+                    onCargarEvidencias = {
+                        evidenciaViewModel.cargarEvidencias(solicitudId)
+                    },
+
+                    onSubirEvidencia = { uri, descripcion ->
+
+                        evidenciaViewModel.registrarEvidenciaDesdeUri(
+                            context = context,
+                            solicitudId = solicitudId,
+                            uri = uri,
+                            descripcion = descripcion
+                        )
+                    },
 
                     onAsignarTecnico = {
                         navController.navigate(
@@ -1172,6 +1301,33 @@ fun AppNavigation() {
                     externalViewModel.cargarPosts()
                 },
 
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // RESUMEN GENERAL
+        // ---------------------------------
+
+        composable(Routes.RESUMEN_GENERAL) {
+
+            val solicitudState by solicitudViewModel.uiState.collectAsState()
+            val catalogoState by catalogoViewModel.uiState.collectAsState()
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                solicitudViewModel.cargarSolicitudes()
+                catalogoViewModel.cargarCatalogos(incluirInactivos = true)
+                usuarioViewModel.cargarTecnicos()
+            }
+
+            ResumenGeneralScreen(
+                solicitudes = solicitudState.solicitudes,
+                usuarios = usuarioState.tecnicos,
+                categorias = catalogoState.categorias,
+                servicios = catalogoState.servicios,
                 onVolver = {
                     navController.popBackStack()
                 }
