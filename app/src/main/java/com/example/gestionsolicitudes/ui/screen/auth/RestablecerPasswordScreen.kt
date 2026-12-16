@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -84,7 +85,7 @@ fun RestablecerPasswordScreen(
                 Text("Código de recuperación")
             },
             singleLine = true,
-            enabled = !isLoading,
+            enabled = !isLoading && successMessage == null,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -100,7 +101,7 @@ fun RestablecerPasswordScreen(
                 Text("Nueva contraseña")
             },
             singleLine = true,
-            enabled = !isLoading,
+            enabled = !isLoading && successMessage == null,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password
@@ -120,7 +121,7 @@ fun RestablecerPasswordScreen(
                 Text("Confirmar contraseña")
             },
             singleLine = true,
-            enabled = !isLoading,
+            enabled = !isLoading && successMessage == null,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password
@@ -183,12 +184,22 @@ fun RestablecerPasswordScreen(
                     )
                 }
             },
-            enabled = !isLoading,
+            enabled = !isLoading &&
+                    successMessage == null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Restablecer contraseña")
+
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.height(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Restablecer contraseña")
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

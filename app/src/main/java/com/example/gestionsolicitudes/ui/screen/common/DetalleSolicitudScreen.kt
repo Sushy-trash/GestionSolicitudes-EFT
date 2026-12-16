@@ -27,6 +27,17 @@ import com.example.gestionsolicitudes.model.Solicitud
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.net.Uri
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.CircularProgressIndicator
+import com.example.gestionsolicitudes.model.Evidencia
+import com.example.gestionsolicitudes.utils.CameraHelper
+import com.example.gestionsolicitudes.utils.GalleryHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,12 +51,48 @@ fun DetalleSolicitudScreen(
     successMessage: String? = null,
     mostrarAccionesCliente: Boolean = false,
     mostrarAccionesCoordinador: Boolean = false,
+    evidencias: List<Evidencia> = emptyList(),
+    isUploadingEvidence: Boolean = false,
+    evidenceError: String? = null,
+    evidenceSuccess: String? = null,
+    onCargarEvidencias: () -> Unit = {},
+    onSubirEvidencia: (Uri, String) -> Unit = { _, _ -> },
     onAsignarTecnico: () -> Unit = {},
     onVerHistorial: () -> Unit = {},
     onVolver: () -> Unit,
     onConfirmarResolucion: () -> Unit = {},
     onSolicitarReapertura: () -> Unit = {}
 ) {
+
+    val context = LocalContext.current
+
+    var imagenSeleccionada by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var descripcionEvidencia by remember {
+        mutableStateOf("")
+    }
+
+    var cameraUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    val galeriaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            imagenSeleccionada = uri
+        }
+    }
+
+    val camaraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { guardada ->
+        if (guardada) {
+            imagenSeleccionada = cameraUri
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -168,6 +215,146 @@ fun DetalleSolicitudScreen(
                                 formatearFecha(solicitud.fechaActualizacion)
                             }"
                         )
+                    }
+                }
+            }
+
+            item {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+
+                        Text(
+                            text = "Evidencias fotográficas",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        OutlinedButton(
+                            onClick = {
+                                galeriaLauncher.launch(
+                                    GalleryHelper.seleccionarImagen()
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Seleccionar desde galería")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    val uri = CameraHelper.crearUriImagen(context)
+                                    cameraUri = uri
+                                    camaraLauncher.launch(uri)
+                                } catch (e: Exception) {
+                                    // El error se informa desde el flujo de carga.
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Tomar fotografía")
+                        }
+
+                        if (imagenSeleccionada != null) {
+
+                            Text("Fotografía seleccionada correctamente.")
+
+                            OutlinedTextField(
+                                value = descripcionEvidencia,
+                                onValueChange = {
+                                    descripcionEvidencia = it
+                                },
+                                label = {
+                                    Text("Descripción de la evidencia")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Button(
+                                onClick = {
+
+                                    onSubirEvidencia(
+                                        imagenSeleccionada!!,
+                                        descripcionEvidencia
+                                    )
+
+                                    imagenSeleccionada = null
+                                    descripcionEvidencia = ""
+                                },
+                                enabled = !isUploadingEvidence,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    if (isUploadingEvidence) {
+                                        "Subiendo..."
+                                    } else {
+                                        "Enviar evidencia"
+                                    }
+                                )
+                            }
+                        }
+
+                        if (isUploadingEvidence) {
+                            CircularProgressIndicator()
+                        }
+
+                        if (evidenceError != null) {
+                            Text(
+                                text = evidenceError,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        if (evidenceSuccess != null) {
+                            Text(
+                                text = evidenceSuccess,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onCargarEvidencias,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Actualizar evidencias")
+                        }
+
+                        Text(
+                            text = "Evidencias registradas: ${evidencias.size}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+
+                        evidencias.forEach { evidencia ->
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp)
+                                ) {
+
+                                    Text(
+                                        text = evidencia.nombreArchivo,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    )
+
+                                    Text(
+                                        text = evidencia.descripcion
+                                    )
+
+                                    Text(
+                                        text = "ID: ${evidencia.id}",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import android.content.Context
+import android.net.Uri
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 
 class EvidenciaViewModel(
     private val repository: EvidenciaRepository
@@ -113,5 +118,70 @@ class EvidenciaViewModel(
             errorMessage = null,
             successMessage = null
         )
+    }
+
+    fun registrarEvidenciaDesdeUri(
+        context: Context,
+        solicitudId: String,
+        uri: Uri,
+        descripcion: String
+    ) {
+        viewModelScope.launch {
+
+            _uiState.value = _uiState.value.copy(
+                isUploading = true,
+                errorMessage = null,
+                successMessage = null
+            )
+
+            try {
+
+                val mimeType = context.contentResolver.getType(uri)
+                    ?: "image/jpeg"
+
+                val bytes = context.contentResolver
+                    .openInputStream(uri)
+                    ?.use { it.readBytes() }
+                    ?: throw IOException("No se pudo leer la imagen.")
+
+                val nombreArchivo = "evidencia_${System.currentTimeMillis()}.jpg"
+
+                val requestBody = bytes.toRequestBody(
+                    mimeType.toMediaTypeOrNull()
+                )
+
+                val archivoPart = MultipartBody.Part.createFormData(
+                    "archivo",
+                    nombreArchivo,
+                    requestBody
+                )
+
+                val descripcionBody = descripcion.toRequestBody(
+                    "text/plain".toMediaTypeOrNull()
+                )
+
+                repository.registrar(
+                    solicitudId = solicitudId,
+                    archivo = archivoPart,
+                    descripcion = descripcionBody
+                )
+
+                val evidencias = repository.listar(solicitudId)
+
+                _uiState.value = _uiState.value.copy(
+                    evidencias = evidencias,
+                    isUploading = false,
+                    successMessage = "Evidencia registrada correctamente."
+                )
+
+            } catch (e: Exception) {
+
+                _uiState.value = _uiState.value.copy(
+                    isUploading = false,
+                    errorMessage = e.message
+                        ?: "No se pudo registrar la evidencia."
+                )
+            }
+        }
     }
 }

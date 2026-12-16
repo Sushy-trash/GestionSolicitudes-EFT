@@ -4,6 +4,8 @@ import com.example.gestionsolicitudes.model.Usuario
 
 data class UsuarioUiState(
 
+    val usuarios: List<Usuario> = emptyList(),
+
     val tecnicos: List<Usuario> = emptyList(),
 
     val usuario: Usuario? = null,
@@ -13,5 +15,4 @@ data class UsuarioUiState(
     val errorMessage: String? = null,
 
     val successMessage: String? = null
-
 )

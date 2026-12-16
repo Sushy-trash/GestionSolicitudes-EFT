@@ -61,4 +61,10 @@ object Routes {
     const val EXTERNAL_POSTS = "external_posts"
 
     const val RESET_PASSWORD = "reset_password"
+
+    const val DETALLE_USUARIO = "detalle_usuario/{usuarioId}"
+
+    fun detalleUsuario(usuarioId: String): String {
+        return "detalle_usuario/$usuarioId"
+    }
 }
