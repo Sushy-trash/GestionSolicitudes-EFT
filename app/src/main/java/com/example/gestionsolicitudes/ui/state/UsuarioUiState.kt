@@ -1,1 +1,15 @@
 ﻿package com.example.gestionsolicitudes.ui.state
+
+import com.example.gestionsolicitudes.model.Usuario
+
+data class UsuarioUiState(
+
+    val tecnicos: List<Usuario> = emptyList(),
+
+    val isLoading: Boolean = false,
+
+    val errorMessage: String? = null,
+
+    val successMessage: String? = null
+
+)
