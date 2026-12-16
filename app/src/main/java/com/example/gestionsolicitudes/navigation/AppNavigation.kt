@@ -43,6 +43,8 @@ import com.example.gestionsolicitudes.ui.screen.cliente.MisSolicitudesScreen
 
 import com.example.gestionsolicitudes.ui.screen.common.HistorialScreen
 import com.example.gestionsolicitudes.ui.screen.common.DetalleSolicitudScreen
+import com.example.gestionsolicitudes.ui.screen.common.PerfilScreen
+import com.example.gestionsolicitudes.ui.screen.common.EditarPerfilScreen
 
 import com.example.gestionsolicitudes.ui.screen.coordinador.GestionSolicitudesScreen
 import com.example.gestionsolicitudes.ui.screen.coordinador.AsignarTecnicoScreen
@@ -53,6 +55,10 @@ import com.example.gestionsolicitudes.viewmodel.UsuarioViewModelFactory
 
 import com.example.gestionsolicitudes.ui.screen.tecnico.SolicitudesAsignadasScreen
 import com.example.gestionsolicitudes.ui.screen.tecnico.RegistrarAvanceScreen
+
+import com.example.gestionsolicitudes.ui.screen.administrador.CategoriasScreen
+import com.example.gestionsolicitudes.ui.screen.administrador.ServiciosScreen
+import com.example.gestionsolicitudes.ui.screen.administrador.EditarCatalogoScreen
 
 @Composable
 fun AppNavigation() {
@@ -264,6 +270,10 @@ fun AppNavigation() {
                     navController.navigate(Routes.HISTORIAL)
                 },
 
+                onPerfil = {
+                    navController.navigate(Routes.PERFIL)
+                },
+
                 onCerrarSesion = {
                     authViewModel.cerrarSesion()
 
@@ -292,6 +302,10 @@ fun AppNavigation() {
 
                 onHistorial = {
                     navController.navigate(Routes.HISTORIAL)
+                },
+
+                onPerfil = {
+                    navController.navigate(Routes.PERFIL)
                 },
 
                 onCerrarSesion = {
@@ -332,6 +346,10 @@ fun AppNavigation() {
                     navController.navigate(Routes.RESUMEN_GENERAL)
                 },
 
+                onPerfil = {
+                    navController.navigate(Routes.PERFIL)
+                },
+
                 onCerrarSesion = {
                     authViewModel.cerrarSesion()
 
@@ -343,6 +361,353 @@ fun AppNavigation() {
                     }
                 }
             )
+        }
+
+        // ---------------------------------
+        // GESTIÓN DE CATEGORÍAS
+        // ---------------------------------
+
+        composable(Routes.GESTION_CATEGORIAS) {
+
+            val catalogoState by catalogoViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                catalogoViewModel.cargarCatalogos(incluirInactivos = true)
+            }
+
+            CategoriasScreen(
+                categorias = catalogoState.categorias,
+
+                onCrearCategoria = {
+                    catalogoViewModel.limpiarMensajes()
+                    navController.navigate(Routes.CREAR_CATEGORIA)
+                },
+
+                onSeleccionarCategoria = { id ->
+                    catalogoViewModel.limpiarMensajes()
+                    navController.navigate(Routes.editarCategoria(id))
+                },
+
+                onVerServicios = {
+                    navController.navigate(Routes.GESTION_SERVICIOS)
+                },
+
+                onActivarCategoria = { id ->
+                    catalogoViewModel.activarCategoria(id)
+                },
+
+                onDesactivarCategoria = { id ->
+                    catalogoViewModel.eliminarCategoria(id)
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // GESTIÓN DE SERVICIOS
+        // ---------------------------------
+
+        composable(Routes.GESTION_SERVICIOS) {
+
+            val catalogoState by catalogoViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                catalogoViewModel.cargarCatalogos(incluirInactivos = true)
+            }
+
+            ServiciosScreen(
+                servicios = catalogoState.servicios,
+
+                onCrearServicio = {
+                    catalogoViewModel.limpiarMensajes()
+                    navController.navigate(Routes.CREAR_SERVICIO)
+                },
+
+                onSeleccionarServicio = { id ->
+                    catalogoViewModel.limpiarMensajes()
+                    navController.navigate(Routes.editarServicio(id))
+                },
+
+                onActivarServicio = { id ->
+                    catalogoViewModel.activarServicio(id)
+                },
+
+                onDesactivarServicio = { id ->
+                    catalogoViewModel.eliminarServicio(id)
+                },
+
+                onVolver = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // CREAR CATEGORÍA
+        // ---------------------------------
+
+        composable(Routes.CREAR_CATEGORIA) {
+
+            val state by catalogoViewModel.uiState.collectAsState()
+
+            LaunchedEffect(state.successMessage) {
+                if (state.successMessage != null) {
+                    navController.popBackStack()
+                    catalogoViewModel.limpiarMensajes()
+                }
+            }
+
+            EditarCatalogoScreen(
+                titulo = "Crear categoría",
+                isLoading = state.isLoading,
+                errorMessage = state.errorMessage,
+                successMessage = state.successMessage,
+
+                onGuardar = { nombre, descripcion ->
+                    catalogoViewModel.crearCategoria(nombre, descripcion)
+                },
+
+                onVolver = {
+                    catalogoViewModel.limpiarMensajes()
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // EDITAR CATEGORÍA
+        // ---------------------------------
+
+        composable(
+            route = Routes.EDITAR_CATEGORIA,
+            arguments = listOf(
+                navArgument("categoriaId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+
+            val id = entry.arguments?.getString("categoriaId") ?: return@composable
+            val state by catalogoViewModel.uiState.collectAsState()
+
+            val categoria = state.categorias.find { it.id == id }
+
+            LaunchedEffect(state.successMessage) {
+                if (state.successMessage != null) {
+                    navController.popBackStack()
+                    catalogoViewModel.limpiarMensajes()
+                }
+            }
+
+            if (categoria != null) {
+
+                EditarCatalogoScreen(
+                    titulo = "Editar categoría",
+                    nombreInicial = categoria.nombre,
+                    descripcionInicial = categoria.descripcion,
+                    isLoading = state.isLoading,
+                    errorMessage = state.errorMessage,
+                    successMessage = state.successMessage,
+
+                    onGuardar = { nombre, descripcion ->
+                        catalogoViewModel.actualizarCategoria(
+                            id,
+                            nombre,
+                            descripcion
+                        )
+                    },
+
+                    onVolver = {
+                        catalogoViewModel.limpiarMensajes()
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        }
+
+        // CREAR SERVICIO
+
+        composable(Routes.CREAR_SERVICIO) {
+
+            val state by catalogoViewModel.uiState.collectAsState()
+
+            LaunchedEffect(state.successMessage) {
+                if (state.successMessage != null) {
+                    navController.popBackStack()
+                    catalogoViewModel.limpiarMensajes()
+                }
+            }
+
+            EditarCatalogoScreen(
+                titulo = "Crear servicio",
+                isLoading = state.isLoading,
+                errorMessage = state.errorMessage,
+                successMessage = state.successMessage,
+
+                onGuardar = { nombre, descripcion ->
+                    catalogoViewModel.crearServicio(nombre, descripcion)
+                },
+
+                onVolver = {
+                    catalogoViewModel.limpiarMensajes()
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------------------------
+        // EDITAR SERVICIO
+        // ---------------------------------
+
+        composable(
+            route = Routes.EDITAR_SERVICIO,
+            arguments = listOf(
+                navArgument("servicioId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+
+            val id = entry.arguments?.getString("servicioId") ?: return@composable
+            val state by catalogoViewModel.uiState.collectAsState()
+
+            val servicio = state.servicios.find { it.id == id }
+
+            LaunchedEffect(state.successMessage) {
+                if (state.successMessage != null) {
+                    navController.popBackStack()
+                    catalogoViewModel.limpiarMensajes()
+                }
+            }
+
+            if (servicio != null) {
+
+                EditarCatalogoScreen(
+                    titulo = "Editar servicio",
+                    nombreInicial = servicio.nombre,
+                    descripcionInicial = servicio.descripcion,
+                    isLoading = state.isLoading,
+                    errorMessage = state.errorMessage,
+                    successMessage = state.successMessage,
+
+                    onGuardar = { nombre, descripcion ->
+                        catalogoViewModel.actualizarServicio(
+                            id,
+                            nombre,
+                            descripcion
+                        )
+                    },
+
+                    onVolver = {
+                        catalogoViewModel.limpiarMensajes()
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        }
+
+        // ---------------------------------
+        // PERFIL DEL USUARIO
+        // ---------------------------------
+
+        composable(Routes.PERFIL) {
+
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                usuarioViewModel.cargarPerfil()
+            }
+
+            val usuario = usuarioState.usuario
+
+            if (usuario != null) {
+
+                PerfilScreen(
+                    usuario = usuario,
+
+                    onEditarPerfil = {
+                        navController.navigate(Routes.EDITAR_PERFIL)
+                    },
+
+                    onVolver = {
+                        navController.popBackStack()
+                    },
+
+                    onCerrarSesion = {
+                        authViewModel.cerrarSesion()
+
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+
+            } else if (usuarioState.isLoading) {
+
+                androidx.compose.material3.CircularProgressIndicator()
+
+            } else {
+
+                androidx.compose.material3.Text(
+                    text = usuarioState.errorMessage
+                        ?: "No se pudo cargar el perfil."
+                )
+            }
+        }
+
+        // ---------------------------------
+        // EDITAR PERFIL
+        // ---------------------------------
+
+        composable(Routes.EDITAR_PERFIL) {
+
+            val usuarioState by usuarioViewModel.uiState.collectAsState()
+
+            val usuario = usuarioState.usuario
+
+            if (usuario != null) {
+
+                EditarPerfilScreen(
+                    nombreActual = usuario.nombre,
+                    apellidoActual = usuario.apellido,
+                    telefonoActual = usuario.telefono,
+
+                    isLoading = usuarioState.isLoading,
+                    errorMessage = usuarioState.errorMessage,
+                    successMessage = usuarioState.successMessage,
+
+                    onGuardar = { nombre, apellido, telefono ->
+
+                        usuarioViewModel.actualizarPerfil(
+                            nombre = nombre,
+                            apellido = apellido,
+                            telefono = telefono
+                        )
+                    },
+
+                    onVolver = {
+                        usuarioViewModel.limpiarMensajes()
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+
+                androidx.compose.material3.CircularProgressIndicator()
+
+            }
         }
 
         // ---------------------------------
@@ -594,6 +959,12 @@ fun AppNavigation() {
                         )
                     },
 
+                    onVerHistorial = {
+                        navController.navigate(
+                            Routes.historial(solicitud.id)
+                        )
+                    },
+
                     onConfirmarResolucion = {
                         solicitudViewModel.actualizarEstado(
                             id = solicitud.id,
@@ -702,12 +1073,26 @@ fun AppNavigation() {
                 solicitudViewModel.cargarHistorial(solicitudId)
             }
 
-            HistorialScreen(
-                historial = solicitudUiState.historial,
-                onVolver = {
-                    navController.popBackStack()
-                }
-            )
+            if (solicitudUiState.isLoading) {
+
+                androidx.compose.material3.CircularProgressIndicator()
+
+            } else if (solicitudUiState.errorMessage != null) {
+
+                androidx.compose.material3.Text(
+                    text = solicitudUiState.errorMessage
+                        ?: "No se pudo cargar el historial."
+                )
+
+            } else {
+
+                HistorialScreen(
+                    historial = solicitudUiState.historial,
+                    onVolver = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }
